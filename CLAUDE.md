@@ -8,11 +8,14 @@ iPadOS 18 のiPadではClaudeのアーティファクトが開けないため、
 
 1. 先に `git pull` で最新を取り込む。ブラウザからアップロードされることもある。
 2. `index.html` を直す。
-3. `const APP_VER = '...'` を新しい値に変える（日付-6けたの英数字。例：`20261214-a1b2c3`）。iPadはこの値が変わったときだけ新しい版に切りかわる。この行の書き方は変えない（iPad側が正規表現で読んでいる）。
+3. 行頭の `const APP_VER = '...';` を新しい値に変える（日付-6けたの英数字。例：`20261214-a1b2c3`）。iPadはこの値が変わったときだけ新しい版に切りかわる。この行の書き方は変えない（iPad側が正規表現で読んでいる）。
 
    ```
-   sed -i -E "s/const APP_VER = '[^']+'/const APP_VER = '$(TZ=Asia/Tokyo date +%Y%m%d)-$(openssl rand -hex 3)'/" index.html
+   sed -i -E "s/^const APP_VER = '[^']+';\$/const APP_VER = '$(TZ=Asia/Tokyo date +%Y%m%d)-$(openssl rand -hex 3)';/" index.html
+   grep -n "^const APP_VER" index.html
    ```
+
+   行頭（`^`）と行末（`;$`）をかならず付ける。付けないと、版を読みとる側の正規表現の行（`/const APP_VER = '([^']+)'/`）まで書きかわり、ページ全体が動かなくなる。書きかえたあと、ページのスクリプトがエラーなく読みこめるかを確かめてからプッシュする。
 
 4. main にコミットしてプッシュする。
 5. 反映を確かめる。GitHub Pages の反映は1分ほど。
