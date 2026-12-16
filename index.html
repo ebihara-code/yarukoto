@@ -816,6 +816,8 @@ button:disabled{cursor:default}
   .fxt{animation:none;opacity:1}
   .zk.bang::after{animation:none;transform:translateX(-50%)}
 }
+.panel .snd-kid{margin:18px 0 6px}
+.panel .snd-kid:first-of-type{margin-top:12px}
 </style>
 </head>
 <body>
@@ -925,7 +927,7 @@ const store = {
 };
 /* Claudeの外（iPadのSafariなど）で ひらいたとき：この端末の中だけに保存する */
 const STANDALONE = !window.claude && window.top === window;
-const APP_VER = '20261213-a82e78';
+const APP_VER = '20261217-32c79e';
 document.documentElement.dataset.ver = APP_VER;
 
 /* ===== データの整え（共有データはそのまま信用しない） ===== */
@@ -973,7 +975,9 @@ function cleanSettings(x){
     bonusLevel: BONUS_LEVEL_KEYS.includes(x.bonusLevel) ? x.bonusLevel : 'normal',
     bonus2: str(x.bonus2, 60), bonus3: str(x.bonus3, 60),
     kidCount: x.kidCount === 2 ? 2 : 1,
-    kids: KID_IDS.map(id => { const r = rawKids.find(k => k && k.id === id) || {}; return { id, name: str(r.name, 12), icon: str(r.icon, 16) }; }),
+    kids: KID_IDS.map(id => { const r = rawKids.find(k => k && k.id === id) || {};
+      return { id, name: str(r.name, 12), icon: str(r.icon, 16),
+        stepSound: SOUND_KEYS.includes(r.stepSound) ? r.stepSound : '', alertSound: SOUND_KEYS.includes(r.alertSound) ? r.alertSound : '' }; }),
     lists
   };
 }
@@ -1081,6 +1085,8 @@ const kidIds = () => isDuo() ? ['k1', 'k2'] : ['k1'];
 const kidInfo = k => S.settings.kids.find(x => x.id === k) || { id: k, name: '', icon: '' };
 const kidName = k => kidInfo(k).name.trim() || KID_DEF[k].name;
 const kidIcon = k => kidInfo(k).icon || KID_DEF[k].icon;
+const SOUND_FIELD = { step: 'stepSound', alert: 'alertSound' };
+const kidSound = (k, which) => { const f = SOUND_FIELD[which], v = kidInfo(k)[f]; return SOUND_KEYS.includes(v) ? v : S.settings[f]; };
 const P = k => S.pane[k] || (S.pane[k] = { view: 'home', listId: null, just: null, lastRemain: null });
 const listById = id => S.settings.lists.find(l => l.id === id) || null;
 const listsOf = k => S.settings.lists.filter(l => l.kid === k);
@@ -1587,8 +1593,8 @@ const SFX = {
   },
   sparkle(){ for (let i = 0; i < 9; i++) tone(1200 + i * 170, i * 0.045, 0.14, 'sine', 0.09); },
   stars(n){ [1318.5, 1568, 2093].slice(0, n).forEach((f, i) => { const at = 0.55 + i * 0.3; tone(f, at, 0.24, 'triangle', 0.17); tone(f * 2, at + 0.04, 0.2, 'sine', 0.05); }); },
-  alert(){ playAlert(S.settings.alertSound); },
-  step(){ playAlert(S.settings.stepSound); },
+  alert(k){ playAlert(kidSound(k || 'k1', 'alert')); },
+  step(k){ playAlert(kidSound(k || 'k1', 'step')); },
   count(k){ tone(k <= 3 ? 1318.5 : 988, 0, 0.09, 'square', 0.07); },
   done(){ [392, 523, 659].forEach((f, i) => tone(f, i * 0.12, 0.32, 'triangle', 0.16)); },
   rare(){ [1046.5, 1318.5, 1568, 2093].forEach((f, i) => tone(f, i * 0.08, 0.3, 'triangle', 0.16)); tone(2637, 0.34, 0.7, 'sine', 0.12); },
@@ -2378,8 +2384,14 @@ function historyTable(){
     <button class="mini del h-del" data-act="askDelRun" data-id="${esc(r.id)}" aria-label="この記録を消す">✕</button>
   </li>`).join('')}</ul>${all.length > 50 ? '<p class="tip">新しい50件を表示しています。</p>' : ''}`;
 }
-const soundPicker = (which, label, cur) => `<div class="field"><span class="lab" id="lab-${which}">${label}</span>
-  <div class="pills" role="group" aria-labelledby="lab-${which}">${SOUND_KEYS.map(k => `<button class="pill-btn" data-act="setSound" data-which="${which}" data-sound="${k}" aria-pressed="${cur === k}">${SOUND_NAMES[k]}</button>`).join('')}</div></div>`;
+const soundPicker = (which, label, kid) => { const cur = kidSound(kid, which); return `<div class="field"><span class="lab" id="lab-${which}-${kid}">${label}</span>
+  <div class="pills" role="group" aria-labelledby="lab-${which}-${kid}">${SOUND_KEYS.map(k => `<button class="pill-btn" data-act="setSound" data-which="${which}" data-kid="${kid}" data-sound="${k}" aria-pressed="${cur === k}">${SOUND_NAMES[k]}</button>`).join('')}</div></div>`; };
+const kidSoundPickers = () => isDuo()
+  ? KID_IDS.map(k => `<h3 class="kid-h snd-kid" data-kid="${k}"><span class="kt-i" aria-hidden="true">${esc(kidIcon(k))}</span><span><span data-kname="${k}">${esc(kidName(k))}</span>の音</span><span class="kid-side">${k === 'k1' ? '左' : '右'}</span></h3>
+      ${soundPicker('step', '10分ごとの音', k)}
+      ${soundPicker('alert', '残り5分・1分・30秒の音', k)}`).join('')
+  : `${soundPicker('step', '10分ごとの音', 'k1')}
+      ${soundPicker('alert', '残り5分・1分・30秒の音', 'k1')}`;
 function backupPanel(){
   return `<h2>バックアップ</h2>
     <div class="panel">
@@ -2415,15 +2427,14 @@ function viewSettings(){
     <div class="panel">
       <div class="field"><label class="lab" for="alertMin">鳴らし始めるタイミング</label>
         <select class="input" id="alertMin" data-field="alertMin">${ALERT_STEPS.map(v => [v, v ? `残り${v}分から` : '鳴らさない']).map(([v, t]) => `<option value="${v}"${v === st.alertMin ? ' selected' : ''}>${t}</option>`).join('')}</select></div>
-      ${soundPicker('step', '10分ごとの音', st.stepSound)}
-      ${soundPicker('alert', '残り5分・1分・30秒の音', st.alertSound)}
+      ${kidSoundPickers()}
       <div class="field"><span class="lab">音のテスト</span>
         <button class="btn-line" data-act="soundTest">音のテストをする</button>
         <p class="tip" id="soundDiag">押すと「ピッ」と「ポーン」の2つの音が順に鳴ります。</p></div>
       <p class="tip">iPhone・iPadが消音モード（マナーモード）になっていても鳴るようにしています。音が小さいときは、本体の音量ボタンで上げてください。</p>
       <p class="tip">「ゲーム風」「ゲーム風・いそげ」は、ファミコンのようなレトロゲームの雰囲気で作ったオリジナルの音です。「いそげ」は速くて、あせる感じの音です。「ボス」は、ボス戦のような低くて重い、こわい感じの音です。「ボス＋サイレン」は、ボスの音にサイレンを重ねて、もっと危機感を出した音です。</p>
       <p class="tip">選んだ残り時間から10分ごとに「10分ごとの音」が鳴ります（例：残り30分からなら、30分・20分・10分）。残り5分・1分・30秒には「残り5分・1分・30秒の音」が鳴り、残り5分からは子どもの画面のタイマーが赤くなって「いそいで！」と出ます。最後の10秒はカウントダウンの音です。音の名前を押すと、その場で鳴ります。子どもの画面の右上で音を消しているときは鳴りません。</p>
-      ${isDuo() ? '<p class="tip">2人のお知らせが同じころに重なったときは、音がぶつからないように少しずらして鳴らします。文字のお知らせは、それぞれの子の側に出ます。</p>' : ''}
+      ${isDuo() ? '<p class="tip">音は1人ずつ別々に選べます。鳴らし始めるタイミングは2人で同じです。2人のお知らせが同じころに重なったときは、音がぶつからないように少しずらして鳴らします。文字のお知らせは、それぞれの子の側に出ます。</p>' : ''}
     </div>
     <h2>記録</h2>
     ${historyTable()}
@@ -3163,9 +3174,10 @@ const ACT = {
   },
   soundTest: () => soundTest(),
   setSound: el => {
-    const k = el.dataset.sound, key = el.dataset.which === 'step' ? 'stepSound' : 'alertSound';
+    const k = el.dataset.sound, f = SOUND_FIELD[el.dataset.which === 'step' ? 'step' : 'alert'], kid = KID_IDS.includes(el.dataset.kid) ? el.dataset.kid : 'k1';
     if (!SOUND_KEYS.includes(k)) return;
-    if (S.settings[key] !== k) mutate(() => { S.settings[key] = k; });
+    const info = S.settings.kids.find(x => x.id === kid);
+    if (info && info[f] !== k) mutate(() => { const t = S.settings.kids.find(x => x.id === kid); if (t) t[f] = k; });
     testSound(k);
   },
   askDelRun: el => {
@@ -3289,11 +3301,11 @@ function crossings(k, prev, cur, s){
     /* 設定した残り時間から10分ごと → 残り5分（ピンチ・赤くなる）→ 残り1分 → 残り30秒 → 最後の10秒はカウントダウン */
     let rang = false;
     for (let m = A / 60000; m >= 10 && !rang; m -= 10) {
-      if (hit(m * 60000) && cur > Pm) { SFX.step(); toast(`あと ${jaMin(m)}！`, 'sun', k); rang = true; }
+      if (hit(m * 60000) && cur > Pm) { SFX.step(k); toast(`あと ${jaMin(m)}！`, 'sun', k); rang = true; }
     }
-    if (!rang && Pm && hit(Pm) && cur > 0) { SFX.alert(); toast(`あと ${jaMin(Pm / 60000)}！ いそいで！`, 'alert', k); rang = true; }
-    if (!rang && Pm > 60000 && hit(60000) && cur > 30000) { SFX.alert(); toast('あと 1ぷん！', 'alert', k); rang = true; }
-    if (!rang && hit(30000) && cur > 10000) { SFX.alert(); toast('あと 30びょう！', 'alert', k); }
+    if (!rang && Pm && hit(Pm) && cur > 0) { SFX.alert(k); toast(`あと ${jaMin(Pm / 60000)}！ いそいで！`, 'alert', k); rang = true; }
+    if (!rang && Pm > 60000 && hit(60000) && cur > 30000) { SFX.alert(k); toast('あと 1ぷん！', 'alert', k); rang = true; }
+    if (!rang && hit(30000) && cur > 10000) { SFX.alert(k); toast('あと 30びょう！', 'alert', k); }
     if (cur > 0 && cur <= 10000) { for (let n = 10; n >= 1; n--) if (hit(n * 1000)) { SFX.count(n); break; } }
   } else {
     if (total > 7 * 60000 && hit(5 * 60000) && cur > 60000) { toast('あと 5ふん！', 'sun', k); SFX.warn(); }
