@@ -44,3 +44,12 @@ iPadOS 18 のiPadではClaudeのアーティファクトが開けないため、
 - チェックリストとは別のアプリ。直すときは `asobi/CLAUDE.md` を見る。
 - チェックリストを直すときは `asobi/` に触らない。上の手順の `index.html` と `APP_VER` は、直下のチェックリストのものを指す。
 - 記録は別のキー（`kazukatachi-v1`）に保存していて、チェックリストの `ycl:` のキーには触らない。
+
+## eigo フォルダ（別のアプリ）
+
+`eigo/` には「えいご あそび」（6歳ごろ向けの英語アプリ）が入っている：https://ebihara-code.github.io/yarukoto/eigo/
+
+- チェックリストや `asobi/` とは別のアプリ。直すときは `eigo/CLAUDE.md` を見る。
+- チェックリストを直すときは `eigo/` に触らない。上の手順の `index.html` と `APP_VER` は、直下のチェックリストのものを指す。
+- 記録は別のキー（`eigo-v1`）に保存していて、チェックリストの `ycl:` と asobi の `kazukatachi-v1` のキーには触らない。
+- 見た目・ごほうび・読み上げのしくみは `asobi/` とそろえている。読み上げを直すときは、`asobi/` と `eigo/` の両方を同じように直す。
