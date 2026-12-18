@@ -23,6 +23,8 @@ for(const t of K.TYPES) for(const lv of [1,2,3]){
     const o=q.opts, a=o[q.ans];
     if(!(Number.isInteger(q.ans)&&q.ans>=0&&q.ans<o.length)){fail(t,lv,q,'ans range');continue;}
     if(!q.say||!q.layout||!q.stage||!['row','grid','col'].includes(q.layout)) fail(t,lv,q,'field');
+    if(typeof q.say==='string'&&!K.SPOKEN[q.say]) fail(t,lv,q,'no spoken form');
+    if(typeof q.say!=='string'&&(!q.cap||/\s{2,}/.test(q.say[0][1]))) fail(t,lv,q,'caption/speech');
     if(q.layout==='grid'&&o.length!==4) fail(t,lv,q,'grid needs 4');
     if(q.layout==='row'&&o.length>4) fail(t,lv,q,'row too many');
     for(let i=0;i<o.length;i++)for(let j=i+1;j<o.length;j++) if(t!=='odd'&&eq(o[i],o[j])) fail(t,lv,q,'identical options');
@@ -50,7 +52,7 @@ for(const t of K.TYPES) for(const lv of [1,2,3]){
       if(words.some(x=>!x)) {fail(t,lv,q,'no word');break;}
       const tw=K.W[q.tid]; if(words[q.ans]!==tw) fail(t,lv,q,'answer');
       if(q.stage.t!==(t==='eword'?tw.en:tw.w)) fail(t,lv,q,'stage word');
-      if(!q.say[0][1].includes(t==='eword'?tw.en:tw.kv)) fail(t,lv,q,'spoken word');
+      if(!q.say[0][1].includes(t==='eword'?tw.en:tw.sp)) fail(t,lv,q,'spoken word');
       if(new Set(words.map(x=>x.conf)).size!==words.length) fail(t,lv,q,'look-alike pair');
       if(new Set(words.map(x=>x.ec)).size!==words.length) fail(t,lv,q,'sound-alike pair');
       if(new Set(words.map(x=>t==='eword'?x.en:x.w)).size!==words.length) fail(t,lv,q,'same name');
@@ -89,7 +91,7 @@ for(const t of K.TYPES) for(const lv of [1,2,3]){
       const tagsOf=e=>K.SEQS.filter(z=>z.s.includes(e)).flatMap(z=>z.g);
       o.forEach((x,i)=>{ if(i===q.ans)return; if(s.s.includes(x.e)) fail(t,lv,q,'distractor from same story');
         if(tagsOf(x.e).some(g=>s.g.includes(g))) fail(t,lv,q,'distractor from related story'); });
-      const want=m===s.s.length-1?'つぎ':m===0?'はじめ':'あいだ'; if(!q.say[0][1].includes(want)) fail(t,lv,q,'wording'); break; }
+      const want=m===s.s.length-1?['つぎ','次']:m===0?['はじめ','はじめ']:['あいだ','間']; if(!q.cap.includes(want[0])||!q.say[0][1].includes(want[1])) fail(t,lv,q,'wording'); break; }
     case 'kact': case 'eact': { const acts=o.map(x=>K.ACTS.find(z=>z.e===x.e));
       if(acts.some(z=>!z||(z.lv||1)>lv)) fail(t,lv,q,'level');
       if(new Set(acts.map(z=>z.g||z.e)).size!==o.length) fail(t,lv,q,'similar actions');
