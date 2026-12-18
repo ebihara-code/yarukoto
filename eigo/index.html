@@ -67,9 +67,9 @@ button:focus-visible{outline:4px solid var(--blue);outline-offset:3px}
 .masthead{flex:none;display:flex;align-items:center;gap:8px}
 .masthead svg{width:54px;height:54px;flex:none}
 .masthead h1{margin:0;padding:5px 16px 7px;background:var(--paper);border:3px solid var(--ink);border-radius:18px;transform:rotate(-1.5deg);font:400 clamp(20px,5.6vw,36px)/1.25 var(--f-display);letter-spacing:.02em}
-.tabs{flex:none;display:grid;grid-template-columns:repeat(3,1fr);gap:8px}
+.tabs{flex:none;display:grid;grid-template-columns:repeat(4,1fr);gap:6px}
 .tab{display:flex;flex-direction:column;align-items:center;gap:1px;min-width:0;padding:7px 2px 6px;background:var(--paper);border:3px solid var(--ink);border-radius:18px;box-shadow:0 5px 0 var(--ink)}
-.tab b{font:700 min(6.2vw,28px)/1.15 var(--f-latin);white-space:nowrap}
+.tab b{font:700 min(5.1vw,28px)/1.15 var(--f-latin);white-space:nowrap}
 .tab span{font-size:min(3.6vw,14.5px);line-height:1.25;white-space:nowrap}
 .tab[aria-selected="true"]{background:var(--tc);transform:translateY(5px);box-shadow:0 0 0 var(--ink)}
 .panel{flex:none;display:flex;flex-direction:column;gap:14px}
@@ -118,6 +118,7 @@ button:focus-visible{outline:4px solid var(--blue);outline-offset:3px}
     <button class="tab" role="tab" id="tab-listen" data-tab="listen" aria-selected="true" aria-controls="panel-listen" style="--tc:#9CC4FF"><b>Listen</b><span>きく</span></button>
     <button class="tab" role="tab" id="tab-letter" data-tab="letter" aria-selected="false" aria-controls="panel-letter" style="--tc:#FFD166"><b>A B C</b><span>もじ</span></button>
     <button class="tab" role="tab" id="tab-number" data-tab="number" aria-selected="false" aria-controls="panel-number" style="--tc:#FFB3C7"><b>1 2 3</b><span>かず</span></button>
+    <button class="tab" role="tab" id="tab-write" data-tab="write" aria-selected="false" aria-controls="panel-write" style="--tc:#CDBBF7"><b>Write</b><span>かく</span></button>
   </div>
 
   <!-- きく -->
@@ -182,6 +183,22 @@ button:focus-visible{outline:4px solid var(--blue);outline-offset:3px}
     </div>
   </div>
 
+  <!-- かく -->
+  <div class="panel" id="panel-write" role="tabpanel" aria-labelledby="tab-write" style="--tc:#CDBBF7" hidden>
+    <button class="hero card press" data-game="mix-write">
+      <svg class="stamp" viewBox="0 0 100 100" aria-hidden="true"><use href="#i-hana"/></svg>
+      <span><b>かく チャレンジ</b><small>ぜんぶで 4もん ちょうせん</small></span>
+      <svg class="go" viewBox="0 0 100 100" aria-hidden="true"><use href="#i-play"/></svg>
+      <svg class="badge" viewBox="0 0 100 100" aria-hidden="true"><use href="#i-star"/></svg>
+    </button>
+    <div class="tiles" style="--tn:4">
+      <button class="tile card press" data-game="trace" style="--t:#E6DCFB"><span class="pic"><span class="tnum" style="color:#AEB9C9">A</span><span class="em">✏️</span></span><span class="cap">なぞる</span><svg class="badge" viewBox="0 0 100 100" aria-hidden="true"><use href="#i-star"/></svg></button>
+      <button class="tile card press" data-game="copy" style="--t:#D9E7FF"><span class="pic"><span class="tnum">a</span><span class="qbox">？</span></span><span class="cap">うつす</span><svg class="badge" viewBox="0 0 100 100" aria-hidden="true"><use href="#i-star"/></svg></button>
+      <button class="tile card press" data-game="wword" style="--t:#FFEFB5"><span class="pic"><span class="em">🐱</span><span class="em">✏️</span></span><span class="cap">ことばを かく</span><svg class="badge" viewBox="0 0 100 100" aria-hidden="true"><use href="#i-star"/></svg></button>
+      <button class="tile card press" data-game="wsent" style="--t:#FFDDE8"><span class="pic"><span class="mini">I can…</span></span><span class="cap">ぶんを かく</span><svg class="badge" viewBox="0 0 100 100" aria-hidden="true"><use href="#i-star"/></svg></button>
+    </div>
+  </div>
+
   <div class="book">
     <h2><span>シールちょう</span><span id="bookcount">0 / 18</span></h2>
     <div class="slots" id="slots">
@@ -202,6 +219,7 @@ button:focus-visible{outline:4px solid var(--blue);outline-offset:3px}
     <button id="reset" class="pill">シールと ★を さいしょから</button>
     <p>こたえの絵や文字をタップします。まちがえても、正解するまで選びなおせます。問題は英語の声で読み上げます。ふくろうの吹き出しを押すと、もういちど聞けます。</p>
     <p>やさしい：英語の文字と日本語のヒントが出ます。ふつう：英語の文字だけが出ます。むずかしい：音だけで聞き取ります（読む・つづりは長いことば、計算は大きい数やかけ算になります）。5問ぜんぶ1回で正解すると、そのあそびに★がつきます。</p>
+    <p>「かく」は、ペンや指で4本線の上に字を書きます（1ますに1文字）。「できた！」を押すと、書いた字をお手本との形の近さで自動で判定します。書き順は見ていません。左右が反対の字（鏡文字）と、大文字・小文字の取りちがえは通りません（C と c のように形が同じ字は、4本線に対する高さで見分けます）。うまく書けていても「もういちど」になることや、形の似た字が通ることがあります。2回つづけて通らなかった ますには うすいお手本が出て なぞれるようになり、4回で「つぎへ」が出ます。ペンで書いているあいだは、手のひらが画面についても線になりません。</p>
     <p id="ver" hidden></p>
   </div>
 </section>
@@ -274,7 +292,20 @@ button.flash:active{transform:rotate(-1.5deg) translateY(3px);box-shadow:0 3px 0
 .scn{width:min(100%,calc(var(--eb)*1.5));height:auto}
 .clk{width:min(100%,calc(var(--eb)*1.3));height:auto}
 .clk text{font:700 12px var(--f-latin);fill:var(--ink)}
+.padw{flex:1 1 0;min-height:236px;display:flex;flex-direction:column;gap:12px;padding-bottom:8px}
+.padc{position:relative;flex:1 1 0;min-height:0;background:var(--paper);border:3.5px solid var(--ink);border-radius:24px;box-shadow:0 6px 0 var(--ink);overflow:hidden}
+#pad{position:absolute;left:0;top:0;width:100%;height:100%;touch-action:none;-webkit-user-select:none;user-select:none;-webkit-touch-callout:none;cursor:crosshair}
+.padbar{flex:none;display:flex;align-items:center;gap:10px}
+.pbtn{min-height:54px;padding:8px 16px;background:var(--paper);border-radius:999px;font-size:clamp(15px,2.2vw,20px);white-space:nowrap}
+.pbtn.go{margin-left:auto;padding:8px 26px;background:var(--yellow);font-size:clamp(18px,2.8vw,24px)}
+#play.writing .opts{display:none}
+#play.writing .stage{flex:0 0 auto;min-height:0;padding:8px 10px}
+#play.writing .owl{width:min(15vw,84px,10vh);height:min(15vw,84px,10vh)}
+#play.writing .picb{font-size:min(15vw,88px,9.5vh)}
+#play.writing .plabel{font-size:min(6.4vw,40px)}
+#play.writing .reveal{font-size:min(4.2vw,22px)}
 .hana{position:absolute;right:-9px;top:-13px;width:min(46%,76px);pointer-events:none;background:var(--paper);border:2.5px solid var(--ink);border-radius:50%;padding:3px;transform:rotate(12deg);animation:stamp .35s cubic-bezier(.2,1.4,.4,1) both}
+.padc .hana{right:10px;top:10px;width:min(20%,104px)}
 .enter{animation:enter .28s ease-out both}
 @keyframes pop{0%{transform:scale(.3)}100%{transform:scale(1)}}
 @keyframes shake{0%,100%{transform:translate(0,4px)}20%{transform:translate(-8px,4px)}40%{transform:translate(8px,4px)}60%{transform:translate(-6px,4px)}80%{transform:translate(6px,4px)}}
@@ -290,6 +321,15 @@ button.flash:active{transform:rotate(-1.5deg) translateY(3px);box-shadow:0 3px 0
   <p id="cap" aria-live="polite"></p>
   <div class="stage" id="stage"></div>
   <div class="opts" id="opts"></div>
+  <div class="padw" id="padw" hidden>
+    <div class="padc" id="padc"><canvas id="pad" aria-label="じを かく ところ"></canvas></div>
+    <div class="padbar">
+      <button id="pundo" class="pbtn card press" type="button">もどす</button>
+      <button id="pclear" class="pbtn card press" type="button">ぜんぶ けす</button>
+      <button id="pskip" class="pbtn card press" type="button" hidden>つぎへ</button>
+      <button id="pdone" class="pbtn go card press" type="button">できた！</button>
+    </div>
+  </div>
 </section>
 
 <!-- ============ けっか ============ -->
@@ -479,12 +519,283 @@ var TENS=['','','twenty','thirty','forty','fifty','sixty','seventy','eighty','ni
 function numEn(n){if(n<20)return ONES[n];if(n===100)return 'one hundred';var t=Math.floor(n/10),o=n%10;return TENS[t]+(o?'-'+ONES[o]:'');}
 var OPS={plus:'+',minus:'−',times:'×'};
 
+// かく：短い文（lv 1＝みじかい 2＝ふつう 3＝ながい）。記号は「.」だけにしている
+var SENT=[
+ {s:'I can run.',j:'はしれるよ',lv:1},{s:'I can sing.',j:'うたえるよ',lv:1},{s:'I see a cat.',j:'ねこが みえるよ',lv:1},{s:'I see a dog.',j:'いぬが みえるよ',lv:1},
+ {s:'I like cats.',j:'ねこが すき',lv:1},{s:'I like dogs.',j:'いぬが すき',lv:1},{s:'It is a bus.',j:'これは バスだよ',lv:1},{s:'It is a pen.',j:'これは ペンだよ',lv:1},
+ {s:'I am happy.',j:'うれしいな',lv:1},{s:'I am six.',j:'6さいだよ',lv:1},
+ {s:'I can swim.',j:'およげるよ',lv:2},{s:'I can dance.',j:'おどれるよ',lv:2},{s:'I like apples.',j:'りんごが すき',lv:2},{s:'I have a dog.',j:'いぬを かっているよ',lv:2},
+ {s:'I play soccer.',j:'サッカーを するよ',lv:2},{s:'This is my cup.',j:'これは わたしの カップ',lv:2},{s:'The sun is hot.',j:'たいようは あつい',lv:2},{s:'I am sleepy.',j:'ねむいな',lv:2},
+ {s:'My hat is big.',j:'わたしの ぼうしは おおきい',lv:2},{s:'It is a big bus.',j:'おおきい バスだよ',lv:2},
+ {s:'The cat is on the box.',j:'ねこは はこの うえに いるよ',lv:3},{s:'The dog is in the box.',j:'いぬは はこの なかに いるよ',lv:3},{s:'I can ride a bike.',j:'じてんしゃに のれるよ',lv:3},
+ {s:'I play the piano.',j:'ピアノを ひくよ',lv:3},{s:'I like red apples.',j:'あかい りんごが すき',lv:3},{s:'I have two cats.',j:'ねこを 2ひき かっているよ',lv:3},
+ {s:'We can run fast.',j:'はやく はしれるよ',lv:3},{s:'I see a big tree.',j:'おおきい きが みえるよ',lv:3}
+];
+
+/* ===== てがき（お手本の字形と、形の近さの判定）=====
+   ここは画面に依存しない。index.html の <script id="logic"> にそのまま入れる。
+   字形は 4本線の上に、線と弧で書く。たての位置：0＝いちばん上の線、1＝2本めの線、2＝基線（3本め）、3＝いちばん下の線。
+   1画ごとの書き方： M x y（はじめの点） L x y（まっすぐ） A cx cy rx ry a0 a1（だ円の弧。角度は度、右が0、下が90。a1>a0 で時計回り） D x y（点） */
+var GLYPHS={
+ A:[['M .75 0 L 0 2','M .75 0 L 1.5 2','M .3 1.3 L 1.2 1.3']],
+ B:[['M 0 0 L 0 2','M 0 0 L .55 0 A .55 .5 .45 .5 -90 90 L 0 1','M 0 1 L .65 1 A .65 1.5 .5 .5 -90 90 L 0 2']],
+ C:[['A .95 1 .95 1 -50 -310']],
+ D:[['M 0 0 L 0 2','M 0 0 L .45 0 A .45 1 .9 1 -90 90 L 0 2']],
+ E:[['M 0 0 L 0 2','M 0 0 L 1.05 0','M 0 1 L .9 1','M 0 2 L 1.05 2']],
+ F:[['M 0 0 L 0 2','M 0 0 L 1.05 0','M 0 1 L .85 1']],
+ G:[['A .95 1 .95 1 -50 -360 L 1.05 1'],['A .95 1 .95 1 -50 -335','M 1.05 1.05 L 1.85 1.05 L 1.85 1.8'],['A .95 1 .95 1 -50 -350 L 1.85 1.9']],
+ H:[['M 0 0 L 0 2','M 1.3 0 L 1.3 2','M 0 1 L 1.3 1']],
+ I:[['M .45 0 L .45 2','M 0 0 L .9 0','M 0 2 L .9 2'],['M 0 0 L 0 2']],
+ J:[['M .9 0 L .9 1.4 A .45 1.4 .45 .6 0 180'],['M .9 0 L .9 1.4 A .45 1.4 .45 .6 0 180','M .35 0 L 1.45 0']],
+ K:[['M 0 0 L 0 2','M 1.15 0 L 0 1.2','M .42 .78 L 1.2 2']],
+ L:[['M 0 0 L 0 2 L 1.05 2']],
+ M:[['M 0 0 L 0 2','M 0 0 L .85 2 L 1.7 0','M 1.7 0 L 1.7 2'],['M 0 0 L 0 2','M 0 0 L .85 1.3 L 1.7 0','M 1.7 0 L 1.7 2'],['M 0 2 L .3 0 L .9 1.5 L 1.5 0 L 1.8 2']],
+ N:[['M 0 0 L 0 2','M 0 0 L 1.3 2','M 1.3 0 L 1.3 2']],
+ O:[['A .95 1 .95 1 -90 -450']],
+ P:[['M 0 0 L 0 2','M 0 0 L .6 0 A .6 .55 .5 .55 -90 90 L 0 1.1']],
+ Q:[['A .95 1 .95 1 -90 -450','M 1.1 1.4 L 1.9 2.2'],['A .95 1 .95 1 -90 -450','M 1.3 1.55 L 1.85 2.1']],
+ R:[['M 0 0 L 0 2','M 0 0 L .6 0 A .6 .55 .5 .55 -90 90 L 0 1.1','M .5 1.1 L 1.2 2']],
+ S:[['A .62 .5 .55 .5 -40 -270 A .62 1.5 .6 .5 -90 150']],
+ T:[['M 0 0 L 1.3 0','M .65 0 L .65 2']],
+ U:[['M 0 0 L 0 1.3 A .65 1.3 .65 .7 180 0 L 1.3 0']],
+ V:[['M 0 0 L .7 2 L 1.4 0']],
+ W:[['M 0 0 L .5 2 L 1 0 L 1.5 2 L 2 0'],['M 0 0 L .5 2 L 1 .7 L 1.5 2 L 2 0']],
+ X:[['M 0 0 L 1.3 2','M 1.3 0 L 0 2']],
+ Y:[['M 0 0 L .65 1','M 1.3 0 L .65 1 L .65 2']],
+ Z:[['M 0 0 L 1.25 0 L 0 2 L 1.25 2']],
+ a:[['A .5 1.5 .5 .5 0 -360','M 1 1 L 1 2'],['A .56 1.5 .56 .46 -52 -308','M 1 1 L 1 2'],['A .56 1.5 .56 .46 -52 -308','M 1 1 L 1 1.8 A 1.2 1.8 .2 .2 180 90']],
+ b:[['M 0 0 L 0 2','A .5 1.5 .5 .5 180 540'],['M 0 0 L 0 2','A .44 1.5 .56 .46 -128 128']],
+ c:[['A .5 1.5 .5 .5 -45 -315']],
+ d:[['A .5 1.5 .5 .5 0 -360','M 1 0 L 1 2'],['A .56 1.5 .56 .46 -52 -308','M 1 0 L 1 2']],
+ e:[['M 0 1.5 L 1 1.5 A .5 1.5 .5 .5 0 -310']],
+ f:[['A .7 .45 .38 .45 -20 -180 L .32 2','M 0 1 L .75 1'],['A .62 .32 .3 .32 -10 -180 L .32 2','M 0 1 L .72 1']],
+ g:[['A .5 1.5 .5 .5 0 -360','M 1 1 L 1 2.5 A .5 2.5 .5 .5 0 160'],['A .56 1.5 .56 .46 -52 -308','M 1 1 L 1 2.5 A .5 2.5 .5 .5 0 160']],
+ h:[['M 0 0 L 0 2','M 0 1.5 A .5 1.5 .5 .5 180 360 L 1 2']],
+ i:[['M 0 1 L 0 2','D 0 .55']],
+ j:[['M .5 1 L .5 2.5 A .1 2.5 .4 .5 0 150','D .5 .55'],['M .3 1 L .3 2.6 A .1 2.6 .2 .3 0 120','D .3 .55']],
+ k:[['M 0 0 L 0 2','M .8 1 L 0 1.62','M .32 1.37 L .85 2']],
+ l:[['M 0 0 L 0 2'],['M 0 0 L 0 1.75 A .25 1.75 .25 .25 180 80']],
+ m:[['M 0 1 L 0 2','M 0 1.42 A .4 1.42 .4 .42 180 360 L .8 2','M .8 1.42 A 1.2 1.42 .4 .42 180 360 L 1.6 2']],
+ n:[['M 0 1 L 0 2','M 0 1.5 A .5 1.5 .5 .5 180 360 L 1 2']],
+ o:[['A .5 1.5 .5 .5 -90 -450']],
+ p:[['M 0 1 L 0 3','A .5 1.5 .5 .5 180 540'],['M 0 1 L 0 3','A .44 1.5 .56 .46 -128 128']],
+ q:[['A .5 1.5 .5 .5 0 -360','M 1 1 L 1 3'],['A .56 1.5 .56 .46 -52 -308','M 1 1 L 1 3']],
+ r:[['M 0 1 L 0 2','M 0 1.5 A .45 1.5 .45 .5 180 320'],['M 0 1 L 0 2','M 0 1.4 A .4 1.45 .4 .42 185 290']],
+ s:[['A .42 1.25 .37 .25 -40 -270 A .42 1.75 .42 .25 -90 150']],
+ t:[['M .35 .4 L .35 2','M 0 1 L .75 1'],['M .35 .4 L .35 1.7 A .65 1.7 .3 .3 180 60','M 0 1 L .75 1'],['M .35 .65 L .35 1.7 A .65 1.7 .3 .3 180 60','M 0 1 L .8 1']],
+ u:[['M 0 1 L 0 1.55 A .45 1.55 .45 .45 180 0 L .9 1','M .9 1 L .9 2'],['M 0 1 L 0 1.55 A .45 1.55 .45 .45 180 0 L .9 1']],
+ v:[['M 0 1 L .45 2 L .9 1']],
+ w:[['M 0 1 L .35 2 L .7 1 L 1.05 2 L 1.4 1'],['M 0 1 L .35 2 L .7 1.35 L 1.05 2 L 1.4 1']],
+ x:[['M 0 1 L .85 2','M .85 1 L 0 2']],
+ y:[['M 0 1 L .45 2','M .9 1 L 0 3'],['M 0 1 L 0 1.55 A .45 1.55 .45 .45 180 0 L .9 1','M .9 1 L .9 2.5 A .45 2.5 .45 .5 0 160']],
+ z:[['M 0 1 L .8 1 L 0 2 L .8 2']],
+ '.':[['D 0 1.92']],
+ '!':[['M 0 0 L 0 1.4','D 0 1.92']],
+ '?':[['M 0 .5 A .45 .5 .45 .5 180 450 L .45 1.4','D .45 1.92']]
+};
+var HW=(function(){
+  var RAD=Math.PI/180,STEP=.05,cache={};
+  // 1画を点のならびにする
+  function strokePts(str,step){
+    var t=str.trim().split(/\s+/),i=0,pts=[],cx=null,cy=null,dot=false;
+    function add(x,y){pts.push([x,y]);cx=x;cy=y;}
+    function lineTo(x,y){var x0=cx,y0=cy,d=Math.hypot(x-x0,y-y0),n=Math.max(1,Math.ceil(d/step)),k;for(k=1;k<=n;k++)add(x0+(x-x0)*k/n,y0+(y-y0)*k/n);}
+    while(i<t.length){
+      var c=t[i++];
+      if(c==='M')add(+t[i++],+t[i++]);
+      else if(c==='L')lineTo(+t[i++],+t[i++]);
+      else if(c==='D'){add(+t[i++],+t[i++]);dot=true;}
+      else if(c==='A'){
+        var ox=+t[i++],oy=+t[i++],rx=+t[i++],ry=+t[i++],a0=+t[i++]*RAD,a1=+t[i++]*RAD,sx=ox+rx*Math.cos(a0),sy=oy+ry*Math.sin(a0);
+        if(cx===null)add(sx,sy);else if(Math.hypot(sx-cx,sy-cy)>1e-6)lineTo(sx,sy);
+        var n=Math.max(2,Math.ceil(Math.abs(a1-a0)*(rx+ry)/2/step)),k,a;
+        for(k=1;k<=n;k++){a=a0+(a1-a0)*k/n;add(ox+rx*Math.cos(a),oy+ry*Math.sin(a));}
+      }else throw new Error('字形の書き方がちがう: '+str);
+    }
+    return {p:pts,dot:dot};
+  }
+  function bbox(pts){var x0=1e9,y0=1e9,x1=-1e9,y1=-1e9;pts.forEach(function(p){if(p[0]<x0)x0=p[0];if(p[0]>x1)x1=p[0];if(p[1]<y0)y0=p[1];if(p[1]>y1)y1=p[1];});return {x0:x0,y0:y0,x1:x1,y1:y1,w:x1-x0,h:y1-y0};}
+  // その文字の字形（いくつかの書き方）。左はしを 0 にそろえる
+  function glyph(ch){
+    if(cache[ch])return cache[ch];
+    var defs=GLYPHS[ch];if(!defs)return null;
+    var vs=defs.map(function(strokes){
+      var ss=strokes.map(function(s){return strokePts(s,STEP);}),all=[];
+      ss.forEach(function(s){all=all.concat(s.p);});
+      var b=bbox(all);
+      ss.forEach(function(s){s.p.forEach(function(p){p[0]-=b.x0;});});
+      all=[];ss.forEach(function(s){all=all.concat(s.p);});
+      return {s:ss,pts:all,bb:bbox(all)};
+    });
+    return cache[ch]={ch:ch,v:vs,w:vs[0].bb.w,small:vs[0].bb.w<.2&&vs[0].bb.h<.2};
+  }
+  // 線を、ほぼ同じ間かくの点にならべなおす（strokes: [[ [x,y],... ],...]）
+  function resample(strokes,step){
+    var out=[];
+    strokes.forEach(function(s){
+      if(!s.length)return;
+      out.push([s[0][0],s[0][1]]);
+      var carry=0,i,a,b,d,t;
+      for(i=1;i<s.length;i++){
+        a=s[i-1];b=s[i];d=Math.hypot(b[0]-a[0],b[1]-a[1]);if(d<1e-9)continue;
+        t=step-carry;
+        while(t<=d){out.push([a[0]+(b[0]-a[0])*t/d,a[1]+(b[1]-a[1])*t/d]);t+=step;}
+        carry=d-(t-step);
+      }
+    });
+    return out;
+  }
+  function pathLen(s){var d=0,i;for(i=1;i<s.length;i++)d+=Math.hypot(s[i][0]-s[i-1][0],s[i][1]-s[i-1][1]);return d;}
+  /* 書いた線を「点の集まり」にする。各点は 位置と、線の向き（2倍角の cos・sin）をもつ。
+     とても小さい画は「点」（i・j の点）として分けておく。strokes は どんな単位でもよい（大きさは あとで お手本に合わせる） */
+  function ink(strokes){
+    strokes=strokes.filter(function(s){return s&&s.length;});
+    if(!strokes.length)return null;
+    var all=[];strokes.forEach(function(s){all=all.concat(s);});
+    var B=bbox(all),H=Math.max(B.h,B.w),body=[],dots=[];
+    // 点：とても小さくて、ほかの線から はなれている画
+    var big=strokes.filter(function(s){var b=bbox(s);return Math.max(b.w,b.h)>=.2*H;});
+    strokes.forEach(function(s){
+      var b=bbox(s),cx=(b.x0+b.x1)/2,cy=(b.y0+b.y1)/2,m=1e9;
+      if(Math.max(b.w,b.h)>=.2*H||!big.length){body.push(s);return;}
+      big.forEach(function(t){t.forEach(function(q){var d=Math.hypot(q[0]-cx,q[1]-cy);if(d<m)m=d;});});
+      if(m>.1*H)dots.push({x:cx,y:cy});else body.push(s);
+    });
+    if(!body.length){body=strokes;dots=[];}
+    var bp=[];body.forEach(function(s){bp=bp.concat(s);});
+    var bb=bbox(bp),size=Math.max(bb.w,bb.h,1e-6),step=size/22,F=[],len=0;
+    body.forEach(function(s,k){
+      var p=resample([s],step),i,a,b,th;len+=pathLen(s);
+      for(i=0;i<p.length;i++){a=p[Math.max(0,i-2)];b=p[Math.min(p.length-1,i+2)];th=Math.atan2(b[1]-a[1],b[0]-a[0]);
+        F.push({x:p[i][0],y:p[i][1],c:p.length>2?Math.cos(2*th):0,s:p.length>2?Math.sin(2*th):0,w:p.length>2?1:0,k:k});}
+    });
+    var st=stat(F);
+    // 点が 字の上にあるか（i・j）／下にあるか（! ?）
+    var above=dots.some(function(d){return d.y<bb.y0-.02*size;}),below=dots.some(function(d){return d.y>bb.y1+.02*size;});
+    return {F:F,bb:bb,st:st,len:len,size:size,above:above,below:below,n:body.length,all:B,top:bb.y0,bot:bb.y1};
+  }
+  function stat(F){
+    var n=F.length,mx=0,my=0,vx=0,vy=0;
+    F.forEach(function(f){mx+=f.x;my+=f.y;});mx/=n;my/=n;
+    F.forEach(function(f){vx+=(f.x-mx)*(f.x-mx);vy+=(f.y-my)*(f.y-my);});
+    return {mx:mx,my:my,sx:Math.sqrt(vx/n),sy:Math.sqrt(vy/n)};
+  }
+  var P={lam:.2,aniso:1.7,stroke:.8,icp:2,lenw:.1,dotMiss:.12,dotExtra:.07,posw:.05,posFree:.5,posMax:.06};   // 判定の こまかい数字（tools の試験で決めた）
+  var LETTERS='ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz'.split('');
+  var TPL={};
+  function tpl(ch){
+    if(TPL[ch])return TPL[ch];
+    return TPL[ch]=glyph(ch).v.map(function(v){
+      var body=v.s.filter(function(s){return !s.dot;}).map(function(s){return s.p;}),I=ink(body.length?body:v.s.map(function(s){return s.p;}));
+      var dots=v.s.filter(function(s){return s.dot;}).map(function(s){return s.p[0];});
+      I.dotAbove=dots.some(function(d){return d[1]<I.bb.y0;});I.dotBelow=dots.some(function(d){return d[1]>I.bb.y1;});
+      return I;
+    });
+  }
+  // 左右を うらがえした お手本（鏡文字を見つけるため）
+  var TPLM={};
+  function tplM(ch){
+    if(TPLM[ch])return TPLM[ch];
+    return TPLM[ch]=glyph(ch).v.map(function(v){
+      var fl=function(s){return s.p.map(function(p){return [-p[0],p[1]];});};
+      var body=v.s.filter(function(s){return !s.dot;}).map(fl),I=ink(body.length?body:v.s.map(fl));
+      var dots=v.s.filter(function(s){return s.dot;}).map(function(s){return s.p[0];});
+      I.dotAbove=dots.some(function(d){return d[1]<I.bb.y0;});I.dotBelow=dots.some(function(d){return d[1]>I.bb.y1;});
+      return I;
+    });
+  }
+  function cost(a,b,lam){
+    var dx=a.x-b.x,dy=a.y-b.y,d=Math.sqrt(dx*dx+dy*dy);
+    if(a.w&&b.w)d+=lam*Math.sqrt(Math.max(0,(1-(a.c*b.c+a.s*b.s))/2));   // 向きのちがい（0〜1）
+    return d;
+  }
+  // 書いた線 I と お手本 T の「形のずれ」。0 に近いほど似ている
+  function match(I,T){
+    var tb=T.bb,ib=I.bb,size=T.size,sx,sy,thin=tb.w<.3*tb.h,flat=tb.h<.3*tb.w;
+    if(thin||ib.w<1e-6){sy=tb.h/Math.max(ib.h,1e-6);sx=sy;}                 // ほそい字：同じ倍率で
+    else if(flat||ib.h<1e-6){sx=tb.w/Math.max(ib.w,1e-6);sy=sx;}
+    else{sx=T.st.sx/Math.max(I.st.sx,1e-6);sy=T.st.sy/Math.max(I.st.sy,1e-6);}
+    if(sx>sy*P.aniso)sx=sy*P.aniso;if(sy>sx*P.aniso)sy=sx*P.aniso;        // たて・よこの のびちぢみの差は ここまで
+    var tx=T.st.mx-I.st.mx*sx,ty=T.st.my-I.st.my*sy,lam=P.lam*size,i,j,m,d,it,ddx,ddy,bx,by;
+    var Q=I.F.map(function(f){return {x:f.x*sx+tx,y:f.y*sy+ty,c:f.c,s:f.s,w:f.w};});
+    for(it=0;it<P.icp;it++){   // 近い点どうしで 位置を合わせなおす
+      ddx=0;ddy=0;
+      for(i=0;i<Q.length;i++){m=1e9;bx=0;by=0;for(j=0;j<T.F.length;j++){d=cost(Q[i],T.F[j],lam);if(d<m){m=d;bx=T.F[j].x-Q[i].x;by=T.F[j].y-Q[i].y;}}ddx+=bx;ddy+=by;}
+      ddx/=Q.length;ddy/=Q.length;for(i=0;i<Q.length;i++){Q[i].x+=ddx;Q[i].y+=ddy;}
+    }
+    // miss：お手本にあって 書いていない所／extra：よけいに書いた所
+    var sm=0,se=0,by2={},cnt={},worst=0;
+    for(j=0;j<T.F.length;j++){m=1e9;for(i=0;i<Q.length;i++){d=cost(T.F[j],Q[i],lam);if(d<m)m=d;}m/=size;sm+=m*m;by2[T.F[j].k]=(by2[T.F[j].k]||0)+m;cnt[T.F[j].k]=(cnt[T.F[j].k]||0)+1;}
+    for(i=0;i<Q.length;i++){m=1e9;for(j=0;j<T.F.length;j++){d=cost(Q[i],T.F[j],lam);if(d<m)m=d;}m/=size;se+=m*m;}
+    for(var k in by2){d=by2[k]/cnt[k];if(d>worst)worst=d;}
+    var miss=Math.max(Math.sqrt(sm/T.F.length),P.stroke*worst),extra=Math.sqrt(se/Q.length);
+    var out=Math.max(miss,extra);
+    out+=P.lenw*Math.abs(Math.log((I.len*Math.sqrt(sx*sy))/T.len));                 // 線の長さのちがい（a と o、E と F など）
+    if((T.dotAbove&&!I.above)||(T.dotBelow&&!I.below))out+=P.dotMiss;             // 点の書きわすれ
+    if(!T.dotAbove&&I.above)out+=P.dotExtra;                                       // 点がよけい（l に点があれば i）
+    // 4本線の中の位置：上はし・下はしが お手本と大きくちがうとき、少しだけ遠くする（j と i、h と n、C と c などの決め手）
+    if(P.posw)out+=Math.min(P.posMax,P.posw*Math.max(0,Math.abs(I.top-T.top)+Math.abs(I.bot-T.bot)-P.posFree));
+    return out;
+  }
+  function dist(I,ch){var t=tpl(ch),best=1e9,i,r;for(i=0;i<t.length;i++){r=match(I,t[i]);if(r<best)best=r;}return best;}
+  function distM(I,ch){var t=tplM(ch),best=1e9,i,r;for(i=0;i<t.length;i++){r=match(I,t[i]);if(r<best)best=r;}return best;}
+  // 左右対称の字（A H I M O T U V W X Y i l o t v w x）は、うらがえしても同じ形なので 鏡文字を調べない
+  var SYM={};
+  function symm(ch){if(SYM[ch]===undefined)SYM[ch]=dist(tplM(ch)[0],ch)<.045;return SYM[ch];}
+  // 形が同じで 区別しない文字（大文字と小文字が同じ形のもの、I と l）
+  function same(a,b){return a.toLowerCase()===b.toLowerCase()||('Il'.indexOf(a)>=0&&'Il'.indexOf(b)>=0);}
+  var CASE={on:true,m:.03,up:1.35,low:1.65,same:'cosvwxzu'};   // 高さの単位は 線と線のあいだ（大文字は 2、小文字の c o s など は 1）
+  var ABS=.2,MARGIN=.025,MIR=.015;   // ABS：これより遠いと不合格／MARGIN：ほかの字のほうが これ以上近いと不合格／MIR：うらがえした形のほうが これ以上近いと 鏡文字として不合格
+  // その文字として 合格か。strokes：書いた線
+  function judge(strokes,ch){
+    var I=ink(strokes);if(!I)return {ok:false,why:'empty'};
+    var dT=dist(I,ch),dO=1e9,o='',i,c,d;
+    for(i=0;i<LETTERS.length;i++){c=LETTERS[i];if(same(c,ch))continue;d=dist(I,c);if(d<dO){dO=d;o=c;}}
+    var dM=symm(ch)?1e9:distM(I,ch),mir=dM<dT-MIR;   // 鏡文字（左右が反対）
+    // 大文字と小文字の取りちがえ：もう一方の形のほうが はっきり近い（T と t など）か、形が同じ字（C と c など）で 高さが合わない
+    var up=ch!==ch.toLowerCase(),oc=up?ch.toLowerCase():ch.toUpperCase(),h=I.bot-I.top,cs=false,dC=1e9,good=dT<=ABS&&dT<=dO+MARGIN&&!mir;
+    if(CASE.on){
+      dC=dist(I,oc);
+      if(dC<dT-CASE.m)cs=true;
+      else if(CASE.same.indexOf(ch.toLowerCase())>=0&&(up?h<CASE.up:h>CASE.low))cs=true;
+    }
+    return {ok:good&&!cs,d:dT,other:o,dOther:dO,mirror:mir&&dM<=ABS,wrongCase:cs&&(good||(dC<=ABS&&dC<=dO+MARGIN))};   // mirror：うらがえせば その字になる／wrongCase：大文字と小文字を 取りちがえている
+  }
+  // 記号（. ! ?）。「.」は 基線のあたりの 小さい点なら合格。! と ? は 形だけを見る（ほかの字とは くらべない）
+  function judgeMark(strokes,ch){
+    strokes=strokes.filter(function(s){return s&&s.length;});if(!strokes.length)return false;
+    var all=[];strokes.forEach(function(s){all=all.concat(s);});var b=bbox(all);
+    if(ch==='.')return Math.max(b.w,b.h)<=.7&&(b.y0+b.y1)/2>1.3&&(b.y0+b.y1)/2<2.6;
+    var I=ink(strokes);return !!I&&dist(I,ch)<=ABS;
+  }
+  // なぞり：うすいお手本（その文字の1つめの書き方）の上を書けているか。gx：ますの中での お手本の左はし
+  var TR={cover:.34,need:.8,stray:.45,clean:.75,shape:.06,abs:.26};   // お手本の 80% 以上を なぞり、書いた線の 75% 以上が お手本の近くにあれば合格。shape：形が ほかの字のほうに これ以上近いと不合格／abs：形が これより遠いと不合格（ぐちゃぐちゃ書き）
+  function traceOK(strokes,ch,gx){
+    strokes=strokes.filter(function(s){return s&&s.length;});if(!strokes.length)return false;
+    var v=glyph(ch).v[0],M=[],D=[],Q=resample(strokes,.06),i,j,m,d,hit=0,near=0;
+    v.s.forEach(function(st){st.p.forEach(function(p,k){if(st.dot)D.push([p[0]+gx,p[1]]);else if(k%2===0)M.push([p[0]+gx,p[1]]);});});
+    strokes.forEach(function(st){if(st.length<3)Q.push(st[0]);});
+    if(!M.length)return D.every(function(t){return Q.some(function(q){return Math.hypot(q[0]-t[0],q[1]-t[1])<=.45;});});
+    for(j=0;j<M.length;j++){m=1e9;for(i=0;i<Q.length;i++){d=Math.hypot(M[j][0]-Q[i][0],M[j][1]-Q[i][1]);if(d<m)m=d;}if(m<=TR.cover)hit++;}
+    for(i=0;i<Q.length;i++){m=1e9;for(j=0;j<M.length;j++){d=Math.hypot(M[j][0]-Q[i][0],M[j][1]-Q[i][1]);if(d<m)m=d;}
+      for(j=0;j<D.length;j++){d=Math.hypot(D[j][0]-Q[i][0],D[j][1]-Q[i][1]);if(d<m)m=d;}if(m<=TR.stray)near++;}
+    if(hit/M.length<TR.need||near/Q.length<TR.clean)return false;
+    if(!D.every(function(t){return Q.some(function(q){return Math.hypot(q[0]-t[0],q[1]-t[1])<=.45;});}))return false;   // i・j・! ? の点
+    if(LETTERS.indexOf(ch)<0||TR.shape==null)return true;
+    var jr=judge(strokes,ch);return jr.d<=TR.abs&&jr.d<=jr.dOther+TR.shape&&!jr.mirror;   // お手本の上に ちがう字を書いたときは 通さない
+  }
+  return {GLYPHS:GLYPHS,glyph:glyph,strokePts:strokePts,bbox:bbox,resample:resample,ink:ink,match:match,dist:dist,distM:distM,symm:symm,judge:judge,judgeMark:judgeMark,traceOK:traceOK,same:same,tpl:tpl,LETTERS:LETTERS,STEP:STEP,P:P,
+    set:function(o){for(var k in o){if(k==='ABS')ABS=o[k];else if(k==='MARGIN')MARGIN=o[k];else if(k==='MIR')MIR=o[k];else if(k.slice(0,5)==='CASE_')CASE[k.slice(5)]=o[k];else if(k.slice(0,3)==='TR_')TR[k.slice(3)]=o[k];else P[k]=o[k];}}};
+})();
+
 var SUBJ={
  listen:['word','phrase','where','feel','ask'],
  letter:['abc','next','first','read','spell'],
- number:['num','math','clock','nextnum']
+ number:['num','math','clock','nextnum'],
+ write:['trace','copy','wword','wsent']
 };
-var TYPES=SUBJ.listen.concat(SUBJ.letter,SUBJ.number);
+var TYPES=SUBJ.listen.concat(SUBJ.letter,SUBJ.number,SUBJ.write);
+var ROUND={wsent:3};   // 1回の問題数（書いていないものは 5）
 
 /* ================= どうぐ ================= */
 // 数（や文字の番号）の選択肢：正解より小さい候補 lo・大きい候補 hi（どちらも 入れたい順）から k 個えらんで、小さい順に並べる。
@@ -783,11 +1094,45 @@ var GEN={
     if(!nums)return null;
     return {type:'nextnum',say:[['en',txt]],cap:lv===3?'つぎの かずは どれ？':'こたえは どれ？',after:numEn(ans),layout:nums.length===4?'grid':'row',
       stage:{k:'say',t:txt,sub:sub,hide:lv===3},reveal:rev,opts:nums.map(function(x){return {k:'num',n:x};}),ans:nums.indexOf(ans)};
+  },
+
+  /* ---------- かく（ペンで書く。write.mode：trace＝うすい字をなぞる／copy＝上の行のお手本を見て書く／free＝お手本なし） ---------- */
+  // なぞる：大文字 → 小文字 → 3文字のことば
+  trace:function(lv){
+    var ch,x;
+    if(lv<3){
+      ch=R.pick(LETTERS);if(lv===2)ch=ch.toLowerCase();
+      return {type:'trace',say:[['en',ch.toUpperCase()]],cap:'うすい じを なぞろう',after:ch.toUpperCase(),write:{text:ch,mode:'trace'},stage:{k:'say',t:ch},reveal:''};
+    }
+    x=R.pick(W.filter(function(v){return v.r===1;}));
+    return {type:'trace',say:[['en',x.en]],cap:'うすい じを なぞろう',after:x.en,tid:x.i,write:{text:x.en,mode:'trace'},stage:{k:'pic',e:x.e,label:x.en},reveal:x.en+' ＝ '+x.ja};
+  },
+  // うつす：1文字 → 3文字のことば → 4〜5文字のことば
+  copy:function(lv){
+    var ch,x;
+    if(lv===1){
+      ch=R.pick(LETTERS);if(Math.random()<.5)ch=ch.toLowerCase();
+      return {type:'copy',say:[['en',ch.toUpperCase()]],cap:'おてほんを みて かこう',after:ch.toUpperCase(),write:{text:ch,mode:'copy'},stage:{k:'say',t:ch},reveal:''};
+    }
+    x=R.pick(W.filter(function(v){return v.r===(lv===2?1:2);}));
+    return {type:'copy',say:[['en',x.en]],cap:'おてほんを みて かこう',after:x.en,tid:x.i,write:{text:x.en,mode:'copy'},stage:{k:'pic',e:x.e,label:x.en},reveal:x.en+' ＝ '+x.ja};
+  },
+  // ことばを かく：絵と音から（やさしい は つづりも見える）
+  wword:function(lv){
+    var x=R.pick(W.filter(function(v){return v.r===(lv===3?2:1);}));
+    return {type:'wword',say:[['en',x.en]],cap:lv===1?'ことばを かこう':'きいて ことばを かこう',after:x.en,tid:x.i,write:{text:x.en,mode:'free'},
+      stage:{k:'pic',e:x.e,label:lv===1?x.en:'',word:x.en},reveal:x.en+' ＝ '+x.ja};
+  },
+  // ぶんを かく：やさしい・ふつう は お手本の行を見て写す。むずかしい は ふきだしの文を見て書く
+  wsent:function(lv){
+    var x=R.pick(SENT.filter(function(v){return lv===1?v.lv===1:lv===2?v.lv<=2:v.lv>=2;}));
+    return {type:'wsent',say:[['en',x.s]],cap:lv===3?'ぶんを かこう':'おてほんを みて ぶんを かこう',after:x.s,write:{text:x.s,mode:lv===3?'free':'copy'},
+      stage:{k:'say',t:x.s,sub:lv===1?x.j:''},reveal:lv===1?'':x.s+' ＝ '+x.j};
   }
 };
 function make(type,lv){for(var i=0;i<80;i++){var q=GEN[type](lv);if(q)return q;}throw new Error('もんだいを つくれません: '+type+lv);}
 
-globalThis.EG={R:R,GEN:GEN,make:make,TYPES:TYPES,SUBJ:SUBJ,STICKERS:STICKERS,W:W,COLS:COLS,SHP:SHP,PETS:PETS,FEEL:FEEL,LETTERS:LETTERS};
+globalThis.EG={R:R,GEN:GEN,make:make,TYPES:TYPES,SUBJ:SUBJ,ROUND:ROUND,STICKERS:STICKERS,W:W,COLS:COLS,SHP:SHP,PETS:PETS,FEEL:FEEL,LETTERS:LETTERS,SENT:SENT,HW:HW};
 })();
 </script>
 
@@ -864,7 +1209,10 @@ function canEn(){
 }
 // 音だけの問題の途中で、英語の声が出せないと分かったとき：かくしていた文字を見せる
 function unhide(){
-  if(!round||!round.hidden||canEn())return;
+  if(!round||canEn())return;
+  var q=round.q,pl=$('plabel');
+  if(q.write&&q.stage.word&&!q.stage.label&&pl){q.stage.label=q.stage.word;pl.textContent=q.stage.word;}   // 「ことばを かく」：音が出せないときは、書くことばを見せる
+  if(!round.hidden)return;
   round.hidden=false;
   var el=$('sayt');if(el){el.textContent=round.q.stage.t;el.style.setProperty('--fs',fsEn(round.q.stage.t));}
 }
@@ -980,10 +1328,218 @@ function stageHTML(s,hide){
   else if(s.k==='ltr')h='<span class="bigltr" id="bigltr">'+s.t+'</span>';
   else if(s.k==='word')h=s.aloud?'<button class="flash sayb" aria-label="もういちど きく" style="--fs:'+fsWord(s.t)+'">'+SPK+s.t+'</button>':'<div class="flash" style="--fs:'+fsWord(s.t)+'">'+s.t+'</div>';
   else if(s.k==='seq')h='<div class="seq" style="--k:'+s.cells.length+'">'+s.cells.map(function(c){return c===null?'<span class="cell q" id="qcell">？</span>':'<span class="cell">'+c+'</span>';}).join('')+'</div>';
-  else h='<div class="pw"><button class="picb sayb" aria-label="もういちど きく"><span class="em">'+s.e+'</span>'+SPK+'</button>'+(s.cells?'<div class="spell">'+s.cells.map(function(c){return c===null?'<span class="lc q" id="qcell">？</span>':'<span class="lc">'+c+'</span>';}).join('')+'</div>':'<b class="plabel" id="plabel">&nbsp;</b>')+'</div>';
+  else h='<div class="pw"><button class="picb sayb" aria-label="もういちど きく"><span class="em">'+s.e+'</span>'+SPK+'</button>'+(s.cells?'<div class="spell">'+s.cells.map(function(c){return c===null?'<span class="lc q" id="qcell">？</span>':'<span class="lc">'+c+'</span>';}).join('')+'</div>':'<b class="plabel" id="plabel">'+(s.label||'&nbsp;')+'</b>')+'</div>';
   return h+'<p class="reveal" id="reveal">&nbsp;</p>';
 }
 function starsHTML(n,on){var s='';for(var i=0;i<n;i++)s+='<svg viewBox="0 0 100 100"'+(on?' class="on"':'')+'><use href="#i-star"/></svg>';return s;}
+
+/* ---- かく：ペンや指で 4本線の上に書く（しくみは 算数検定アプリのメモと同じ） ---- */
+var Pad=(function(){
+  var HW=EG.HW,cv=$('pad'),ctx=null,dpr=1,W=0,H=0,strokes=[],cur=null,lastPen=0,spec=null,G=null,marks=[],assist=[],locked=false,flipped=false,kase=false,shown=false;
+  var INK='#22304F',GHOST='#BCC7D6';
+  // 文 → ます（1文字に1ます。幅は 大文字 2.3・小文字 1.9・記号 1.0。単位は 線と線のあいだ）
+  function cellsOf(text){
+    var cells=[],words=[],w=[];
+    text.split('').forEach(function(ch){
+      if(ch===' '){if(w.length){words.push(w);w=[];}return;}
+      var c={ch:ch,w:/[A-Z]/.test(ch)?2.3:/[a-z]/.test(ch)?1.9:1.0,i:cells.length};cells.push(c);w.push(c);
+    });
+    if(w.length)words.push(w);
+    return {cells:cells,words:words};
+  }
+  // ことばの途中では 行をかえない
+  function wrap(words,maxU){
+    var rows=[],row=[],x=0,i,ww;
+    for(i=0;i<words.length;i++){
+      ww=words[i].reduce(function(a,c){return a+c.w;},0);
+      if(ww>maxU)return null;
+      if(row.length&&x+.9+ww>maxU){rows.push({cells:row,w:x});row=[];x=0;}
+      if(row.length)x+=.9;
+      words[i].forEach(function(c){c.x=x;x+=c.w;row.push(c);});
+    }
+    rows.push({cells:row,w:x});
+    return rows;
+  }
+  function layout(){
+    if(!ctx)return;
+    var r=cv.getBoundingClientRect();if(!r.width||!r.height)return;
+    dpr=window.devicePixelRatio||1;W=r.width;H=r.height;
+    cv.width=Math.round(W*dpr);cv.height=Math.round(H*dpr);ctx.setTransform(dpr,0,0,dpr,0,0);
+    G=null;if(!spec)return;
+    var t=cellsOf(spec.text),above=spec.mode==='copy',n=t.cells.length,block=(above?3.5:0)+3.7,rows=null,u;
+    for(u=n<=1?96:n<=5?72:54;u>=16;u--){   // 入るなかで いちばん大きく
+      rows=wrap(t.words,(W-24)/u);
+      if(rows&&rows.length*block*u+.3*u<=H)break;
+      rows=null;
+    }
+    if(!rows){u=16;rows=wrap(t.words,1e9);}
+    var y0=Math.max(4,(H-rows.length*block*u)/2);
+    rows.forEach(function(row,i){
+      row.x0=(W-row.w*u)/2;row.mtop=above?y0+i*block*u+.35*u:null;row.top=y0+i*block*u+(above?3.5*u:0)+.35*u;
+      row.cells.forEach(function(c){c.row=row;c.px=row.x0+c.x*u;});
+    });
+    G={u:u,rows:rows,cells:t.cells};
+  }
+  function gx(c){return c.px+(c.w-HW.glyph(c.ch).w)/2*G.u;}   // お手本の左はし
+  function lines(top,x0,x1,u,soft){
+    ctx.save();ctx.lineCap='round';
+    for(var j=0;j<4;j++){
+      var y=Math.round(top+j*u)+.5;ctx.beginPath();ctx.setLineDash(j===1?[6,7]:[]);
+      ctx.strokeStyle=j===2?(soft?'#BBD5FF':'#6FA8FF'):(soft?'#E1E7EF':'#C3CEDB');ctx.lineWidth=j===2?2.5:1.5;
+      ctx.moveTo(x0,y);ctx.lineTo(x1,y);ctx.stroke();
+    }
+    ctx.restore();
+  }
+  function box(x,y,w,h,r){ctx.beginPath();ctx.moveTo(x+r,y);ctx.arcTo(x+w,y,x+w,y+h,r);ctx.arcTo(x+w,y+h,x,y+h,r);ctx.arcTo(x,y+h,x,y,r);ctx.arcTo(x,y,x+w,y,r);ctx.closePath();}
+  // お手本の字。nums：書きはじめの所に 画の番号をつける
+  function drawGlyph(ch,x,top,u,color,lw,nums){
+    var g=HW.glyph(ch);if(!g)return;var v=g.v[0],used=[];
+    ctx.save();ctx.strokeStyle=color;ctx.fillStyle=color;ctx.lineWidth=lw;ctx.lineCap='round';ctx.lineJoin='round';
+    v.s.forEach(function(s){
+      if(s.dot){ctx.beginPath();ctx.arc(x+s.p[0][0]*u,top+s.p[0][1]*u,lw*.72,0,7);ctx.fill();return;}
+      ctx.beginPath();s.p.forEach(function(p,i){var X=x+p[0]*u,Y=top+p[1]*u;if(i)ctx.lineTo(X,Y);else ctx.moveTo(X,Y);});ctx.stroke();
+    });
+    if(nums){
+      ctx.font='700 '+Math.round(u*.2)+'px sans-serif';ctx.textAlign='center';ctx.textBaseline='middle';
+      v.s.forEach(function(s,i){
+        var X=x+s.p[0][0]*u,Y=top+s.p[0][1]*u,r=u*.15;
+        used.forEach(function(q){if(Math.hypot(q[0]-X,q[1]-Y)<r*1.9){X+=r*1.7;Y-=r*.8;}});used.push([X,Y]);   // かさなる番号は ずらす
+        ctx.fillStyle='#F0524F';ctx.beginPath();ctx.arc(X,Y,r,0,7);ctx.fill();ctx.fillStyle='#fff';ctx.fillText(String(i+1),X,Y+.5);
+      });
+    }
+    ctx.restore();
+  }
+  function line(s){
+    var p=s.pts;ctx.save();ctx.strokeStyle=INK;ctx.lineWidth=s.w;ctx.lineCap='round';ctx.lineJoin='round';
+    ctx.beginPath();ctx.moveTo(p[0][0],p[0][1]);
+    if(p.length===1)ctx.lineTo(p[0][0]+.01,p[0][1]);
+    for(var i=1;i<p.length;i++)ctx.lineTo(p[i][0],p[i][1]);
+    ctx.stroke();ctx.restore();
+  }
+  function redraw(){
+    if(!ctx)return;ctx.clearRect(0,0,W,H);if(!G)return;
+    var u=G.u,few=G.cells.length<=2;
+    G.rows.forEach(function(row){
+      var xa=Math.max(6,row.x0-.5*u),xb=Math.min(W-6,row.x0+row.w*u+.5*u);
+      if(row.mtop!==null){   // お手本の行
+        lines(row.mtop,xa,xb,u,true);
+        row.cells.forEach(function(c){drawGlyph(c.ch,gx(c),row.mtop,u,INK,Math.max(3,u*.1),false);});
+      }
+      row.cells.forEach(function(c){   // ます
+        var m=marks[c.i];ctx.fillStyle=m==='ng'?'#FFE1CF':m==='ok'?'#E3F6EA':'#F2F6FC';
+        box(c.px+.07*u,row.top-.26*u,c.w*u-.14*u,3.52*u,.28*u);ctx.fill();
+        if(m==='ng'){ctx.strokeStyle='#FF8C42';ctx.lineWidth=3;ctx.stroke();}
+      });
+      lines(row.top,xa,xb,u,false);
+      row.cells.forEach(function(c){if(shown||spec.mode==='trace'||assist[c.i])drawGlyph(c.ch,gx(c),row.top,u,shown?'#8D9BB5':GHOST,Math.max(5,u*(shown?.12:.17)),few&&spec.mode==='trace'&&!shown);});
+    });
+    strokes.forEach(line);if(cur)line(cur);
+  }
+  function pos(e){var r=cv.getBoundingClientRect();return [e.clientX-r.left,e.clientY-r.top];}
+  // ペンと手のひら：ペンを使ってから30秒は 手（touch）を無視する。手のひらが先についていたときは、ペンが下りたところで その線を消す
+  function down(e){
+    var now=Date.now(),pen=e.pointerType==='pen',n;
+    if(locked||!G)return;
+    if(pen){
+      lastPen=now;n=strokes.length;
+      if(cur&&cur.type==='touch'){cur=null;n=-1;}
+      strokes=strokes.filter(function(s){return !(s.type==='touch'&&now-s.t<1500);});
+      if(strokes.length!==n)redraw();
+    }
+    if(e.pointerType==='touch'&&now-lastPen<30000)return;
+    if(cur)return;
+    e.preventDefault();
+    try{cv.setPointerCapture(e.pointerId);}catch(_){}
+    cur={id:e.pointerId,type:e.pointerType,t:now,w:Math.max(pen?2.6:3.4,G.u*(pen?.075:.09)),pts:[pos(e)]};
+    line(cur);
+  }
+  function move(e){
+    if(!cur||e.pointerId!==cur.id)return;
+    e.preventDefault();
+    if(e.pointerType==='pen')lastPen=Date.now();
+    var evs=(e.getCoalescedEvents&&e.getCoalescedEvents().length)?e.getCoalescedEvents():[e],last=cur.pts[cur.pts.length-1];
+    ctx.save();ctx.strokeStyle=INK;ctx.lineWidth=cur.w;ctx.lineCap='round';ctx.lineJoin='round';
+    ctx.beginPath();ctx.moveTo(last[0],last[1]);
+    evs.forEach(function(ev){var q=pos(ev);cur.pts.push(q);ctx.lineTo(q[0],q[1]);});
+    ctx.stroke();ctx.restore();
+  }
+  function up(e){if(!cur||e.pointerId!==cur.id)return;cur.t=Date.now();strokes.push(cur);cur=null;}
+  function cancel(e){if(!cur||e.pointerId!==cur.id)return;if(cur.type==='touch'){cur=null;redraw();}else up(e);}   // 取り消された手の線（手のひら・画面の操作）は 残さない
+  // 画を ますごとに分けて、4本線の単位（線と線のあいだ＝1、いちばん上の線＝0）に直す
+  function cellOf(s){   // その画が どの ますのものか（画のまん中で決める）
+    var u=G.u,cx=0,cy=0,row=G.rows[0],cell=null,best=1e9;
+    s.pts.forEach(function(p){cx+=p[0];cy+=p[1];});cx/=s.pts.length;cy/=s.pts.length;
+    G.rows.forEach(function(r){var d=Math.abs(cy-(r.top+1.5*u));if(d<best){best=d;row=r;}});
+    best=1e9;row.cells.forEach(function(c){var d=cx<c.px?c.px-cx:cx>c.px+c.w*u?cx-(c.px+c.w*u):0;if(d<best){best=d;cell=c;}});
+    return cell;
+  }
+  function perCell(){
+    var u=G.u,per=G.cells.map(function(){return [];});
+    strokes.forEach(function(s){
+      var cell=cellOf(s);s.cell=cell.i;
+      per[cell.i].push(s.pts.map(function(p){return [(p[0]-cell.px)/u,(p[1]-cell.row.top)/u];}));
+    });
+    return per;
+  }
+  // 書く所の大きさが変わったとき（画面の向き・上の文の行数など）：ますを置きなおし、書いた線も ますと いっしょに動かす
+  function fit(){
+    if(!ctx||!spec||$('padw').hidden)return;
+    var r=cv.getBoundingClientRect();if(!r.width||!r.height)return;
+    if(G&&Math.abs(r.width-W)<.5&&Math.abs(r.height-H)<.5&&(window.devicePixelRatio||1)===dpr)return;
+    var old=G,all=cur?strokes.concat([cur]):strokes,from=[];
+    if(old)all.forEach(function(s,i){from[i]=cellOf(s);});
+    layout();
+    if(old&&G)all.forEach(function(s,i){
+      var a=from[i],b=G.cells[a.i],k=G.u/old.u;
+      s.pts=s.pts.map(function(p){return [b.px+(p[0]-a.px)*k,b.row.top+(p[1]-a.row.top)*k];});s.w*=k;
+    });
+    redraw();
+  }
+  function judgeCell(c,ss){
+    if(!ss.length)return false;
+    if(c.ch==='.')return HW.judgeMark(ss,c.ch);
+    if((spec.mode==='trace'||assist[c.i])&&HW.traceOK(ss,c.ch,(c.w-HW.glyph(c.ch).w)/2))return true;
+    if(spec.mode==='trace')return false;
+    var all=[];ss.forEach(function(s){all=all.concat(s);});var b=HW.bbox(all);
+    if(Math.max(b.w,b.h)<.4)return false;                         // 小さすぎる
+    if(!/[a-zA-Z]/.test(c.ch))return HW.judgeMark(ss,c.ch);
+    var j=HW.judge(ss,c.ch);if(j.mirror)flipped=true;else if(j.wrongCase)kase=true;   // 左右が反対（鏡文字）／大文字と小文字の取りちがえ
+    return j.ok;
+  }
+  function init(){
+    try{ctx=cv.getContext('2d');}catch(e){ctx=null;}
+    if(!ctx)return;
+    cv.addEventListener('pointerdown',down);cv.addEventListener('pointermove',move);cv.addEventListener('pointerup',up);cv.addEventListener('pointercancel',cancel);
+    var raf=0;
+    window.addEventListener('resize',function(){cancelAnimationFrame(raf);raf=requestAnimationFrame(fit);});
+    if(window.ResizeObserver)try{new ResizeObserver(fit).observe($('padc'));}catch(e){}
+  }
+  function unstamp(){var h=$('padc').querySelector('.hana');if(h)h.parentNode.removeChild(h);}
+  return {
+    init:init,
+    reset:function(sp){spec=sp;strokes=[];cur=null;marks=[];assist=[];locked=false;shown=false;unstamp();layout();redraw();},
+    show:function(){shown=true;strokes=[];cur=null;marks=[];redraw();},   // とばしたとき：書いた線を消して、お手本を見せる
+    undo:function(){if(locked)return;strokes.pop();redraw();},
+    clear:function(){if(locked)return;strokes=[];marks=[];redraw();},
+    lock:function(b){locked=b;},
+    // 判定：{empty} なにも書いていない／{ok} ぜんぶ合格／{ng:[…]} 合格しなかった ます／flipped：左右が反対の字があった／kase：大文字と小文字を取りちがえた字があった
+    check:function(){
+      if(!G||!strokes.length)return {empty:true};
+      var per=perCell(),ng=[];flipped=false;kase=false;
+      G.cells.forEach(function(c){var ok=judgeCell(c,per[c.i]);marks[c.i]=ok?'ok':'ng';if(!ok)ng.push(c.i);});
+      redraw();
+      return {ok:!ng.length,ng:ng,flipped:flipped,kase:kase};
+    },
+    // 合格しなかった ますの線を消す。help：その ますに うすいお手本を出す
+    retry:function(help){
+      strokes=strokes.filter(function(s){return marks[s.cell]!=='ng';});
+      marks.forEach(function(m,i){if(m==='ng'){if(help)assist[i]=true;marks[i]=null;}});
+      redraw();
+    },
+    stamp:function(){unstamp();$('padc').insertAdjacentHTML('beforeend','<svg class="hana" viewBox="0 0 100 100" aria-hidden="true"><use href="#i-hana"/></svg>');},
+    geom:function(){return G?{u:G.u,cells:G.cells.map(function(c){return {ch:c.ch,x:gx(c),left:c.px,w:c.w,top:c.row.top};})}:null;}   // 点検用
+  };
+})();
 
 /* ---- がめん ---- */
 function show(name){['home','play','result'].forEach(function(id){$(id).hidden=id!==name;});}
@@ -997,11 +1553,11 @@ function renderHome(){
   $('slots').innerHTML=STICKERS.map(function(e){return S.stickers.indexOf(e)>=0?'<span class="slot got em">'+e+'</span>':'<span class="slot"></span>';}).join('');
   $('bookcount').textContent=S.stickers.length+' / '+STICKERS.length;
 }
-function sig(q){return JSON.stringify([q.stage,q.opts]);}
+function sig(q){return JSON.stringify([q.stage,q.opts,q.write]);}
 function startRound(game){
   unlock();
   var m=/^mix-(\w+)$/.exec(game);
-  round={game:game,level:S.level,list:m?R.shuffle(SUBJ[m[1]]):[game,game,game,game,game],i:0,first:0,tries:0,lock:false,q:null,say:null,hidden:false};
+  round={game:game,level:S.level,list:m?R.shuffle(SUBJ[m[1]]):Array(EG.ROUND[game]||5).fill(game),i:0,first:0,tries:0,lock:false,q:null,say:null,hidden:false};
   $('stars').innerHTML=starsHTML(round.list.length,false);
   show('play');nextQ();
 }
@@ -1011,11 +1567,16 @@ function nextQ(){
   lastSig[t]=sig(q);round.q=q;round.tries=0;round.lock=false;round.say=q.say;
   round.hidden=!!q.stage.hide&&canEn();
   $('cap').textContent=q.cap;
-  var st=$('stage'),o=$('opts');
+  if(q.write&&q.stage.word&&!q.stage.label&&!canEn())q.stage.label=q.stage.word;   // 音が出せないときは、書くことばを見せる
+  var st=$('stage'),o=$('opts'),wr=!!q.write;
   st.innerHTML=stageHTML(q.stage,round.hidden);
-  o.className='opts '+q.layout;
-  if(q.layout==='row')o.style.setProperty('--n',q.opts.length);else o.style.removeProperty('--n');
-  o.innerHTML=q.opts.map(function(x,i){return '<button class="opt card press" data-i="'+i+'" aria-label="こたえ '+(i+1)+'">'+optHTML(x)+'</button>';}).join('');
+  $('play').classList.toggle('writing',wr);$('padw').hidden=!wr;$('pskip').hidden=true;
+  if(wr){o.className='opts';o.innerHTML='';Pad.reset(q.write);}
+  else{
+    o.className='opts '+q.layout;
+    if(q.layout==='row')o.style.setProperty('--n',q.opts.length);else o.style.removeProperty('--n');
+    o.innerHTML=q.opts.map(function(x,i){return '<button class="opt card press" data-i="'+i+'" aria-label="こたえ '+(i+1)+'">'+optHTML(x)+'</button>';}).join('');
+  }
   [st,o].forEach(function(el){el.classList.remove('enter');void el.offsetWidth;el.classList.add('enter');});
   $('play').scrollTop=0;
   speak(round.say);
@@ -1029,25 +1590,50 @@ function answer(btn){
     setTimeout(function(){if(round!==r||r.q!==q)return;r.lock=false;if(q.say[0][0]==='en')speak(q.say);},650);   // 英語をもういちど聞かせる
     return;
   }
-  round.lock=true;if(round.tries===0)round.first++;
   btn.classList.add('ok');$('opts').classList.add('done');
   btn.insertAdjacentHTML('beforeend','<svg class="hana" viewBox="0 0 100 100" aria-hidden="true"><use href="#i-hana"/></svg>');
-  // 見本のほうにも答えを見せる
+  win();
+}
+// 正解したあと：見本のほうにも答えを見せて、ほめて、つぎへ
+function win(skipped){   // skipped：「つぎへ」で とばした（お手本を見せて 先へ進む）
+  var q=round.q,r=round;
+  round.lock=true;if(round.tries===0)round.first++;
   var sayt=$('sayt'),qc=$('qcell'),pl=$('plabel'),rv=$('reveal'),w=q.stage.first;
   var shown=q.show||q.stage.t,bl=$('bigltr');
   if(sayt&&(round.hidden||q.show)){sayt.textContent=shown;sayt.style.setProperty('--fs',fsEn(shown));}
   if(bl&&q.show){bl.textContent=q.show;bl.classList.add('pair');}
   if(qc){qc.classList.remove('q');qc.classList.add('filled');qc.textContent=q.fill;}
   if(pl&&w)pl.innerHTML='<i>'+w.charAt(0)+'</i>'+w.slice(1);
+  if(pl&&q.stage.word)pl.textContent=q.stage.word;
   if(rv&&q.reveal){rv.textContent=q.reveal;rv.classList.add('on');}
+  if(q.write)$('cap').textContent=skipped?'こう かくよ':'よく かけたね！';
   var stars=$('stars').children;if(stars[round.i])stars[round.i].setAttribute('class','on');
-  sfx('ok');
-  var praise=R.pick(PRAISE);
-  speak([['en',q.after+(/[.?!]$/.test(q.after)?' ':'! ')+praise]]);
+  if(!skipped)sfx('ok');
+  var praise=skipped?'':R.pick(PRAISE);
+  speak([['en',skipped?q.after:q.after+(/[.?!]$/.test(q.after)?' ':'! ')+praise]]);
   setTimeout(function(){
     if(round!==r)return;
     r.i++;if(r.i>=r.list.length)finish();else nextQ();
   },Math.max(2300,Math.min(6500,1500+85*(q.after.length+praise.length)+300*(q.after.split(', ').length-1))));   // 読み上げが終わるころに つぎへ
+}
+// かく問題の「できた！」
+function padCheck(){
+  if(!round||round.lock||!round.q.write)return;
+  var res=Pad.check(),r=round,q=round.q,help;
+  if(res.empty){$('cap').textContent='まず かいて みよう';return;}
+  if(res.ok){Pad.lock(true);Pad.stamp();win();return;}
+  round.tries++;help=round.tries>=2;round.lock=true;Pad.lock(true);sfx('ng');
+  $('cap').textContent=help?'うすい じを なぞって みよう':res.flipped?'むきが はんたいかも。もういちど':res.kase?'おおもじと こもじを たしかめよう':'オレンジの ますを もういちど';
+  speak([['en','Try again!']]);
+  setTimeout(function(){
+    if(round!==r||r.q!==q)return;
+    Pad.retry(help);r.lock=false;Pad.lock(false);
+    if(r.tries>=4)$('pskip').hidden=false;   // 4回 通らなかったら、とばせるようにする
+  },1300);
+}
+function padSkip(){
+  if(!round||round.lock||!round.q.write)return;
+  round.tries=Math.max(1,round.tries);Pad.lock(true);Pad.show();win(true);
 }
 function finish(){
   var total=round.list.length,left=STICKERS.filter(function(e){return S.stickers.indexOf(e)<0;}),got=null,perfect=round.first===total;
@@ -1080,6 +1666,10 @@ $('reset').addEventListener('click',function(){
   setTimeout(function(){if(resetArmed&&Date.now()-resetArmed>=3900){resetArmed=0;b.textContent=RESET;}},4000);
 });
 $('opts').addEventListener('click',function(e){var b=e.target.closest('.opt');if(b)answer(b);});
+$('pdone').addEventListener('click',padCheck);
+$('pskip').addEventListener('click',padSkip);
+$('pundo').addEventListener('click',function(){Pad.undo();});
+$('pclear').addEventListener('click',function(){Pad.clear();});
 $('stage').addEventListener('click',function(e){if(e.target.closest('.sayb')&&round&&round.say)speak(round.say);});
 $('btn-home').addEventListener('click',goHome);
 $('btn-voice').addEventListener('click',function(){if(round&&round.say)speak(round.say);});
@@ -1088,7 +1678,7 @@ $('tohome').addEventListener('click',goHome);
 
 /* ---- はじめる ---- */
 var hot=window.claude&&window.claude.hot;
-load();renderHome();
+load();renderHome();Pad.init();EG.pad=Pad;
 try{window.speechSynthesis&&window.speechSynthesis.getVoices();}catch(e){}
 try{
   if(hot&&hot.snapshot)hot.snapshot(snap);
@@ -1100,7 +1690,7 @@ try{
 
 <!-- GitHub Pages など、Claudeの外で開いたとき：新しい版へ自動で切りかえる -->
 <script>
-const APP_VER = '20261219-679adf';
+const APP_VER = '20261219-5e9e4a';
 const STANDALONE = !window.claude && window.top === window;
 (function(){
   'use strict';

@@ -1,4 +1,5 @@
-// 問題の点検用：全14種類×3レベルの問題を大量に作り、「正解がちょうど1つ」になっているかを、出題側とは別に書いたきまりで確かめる
+// 問題の点検用：全18種類×3レベルの問題を大量に作り、「正解がちょうど1つ」になっているかを、出題側とは別に書いたきまりで確かめる
+// 「かく」の4種類は、書かせる字・文がレベルのきまりどおりか と、手書きの判定（HW）が 正しい字を通し・ちがう字を通さないか を確かめる
 // つかい方： node eigo/check.js eigo/index.html   （最後に ALL OK と出ればよい。公開ページでは使わない）
 const fs=require('fs');
 const html=fs.readFileSync(process.argv[2],'utf8');
@@ -67,10 +68,140 @@ const isWeak=(w,i)=>i>0&&(i===w.length-1||(i===w.length-2&&w[i+1]==='e')||!VOW.i
   K.PETS.forEach(p=>{ if(PET[p[0]]!==p[1]){console.log('NG table: pet',p);bad++;} });
 }
 
+// ---- かく：文の表・字形・判定の点検 ----
+const HW=K.HW, ABC26='abcdefghijklmnopqrstuvwxyz', UP26=ABC26.toUpperCase(), ALL52=[...UP26,...ABC26];
+const tplInk=(ch,vi)=>HW.glyph(ch).v[vi||0].s.map(s=>s.dot?[[s.p[0][0],s.p[0][1]],[s.p[0][0]+.02,s.p[0][1]+.02]]:s.p.map(p=>[p[0],p[1]]));
+{
+  const hb=m=>{console.log('NG handwriting:',m);bad++;};
+  // 文の表
+  if(!uniq(K.SENT.map(x=>x.s)))hb('SENT dup');
+  K.SENT.forEach(x=>{
+    if(!/^[A-Z][a-z]*( [a-z]+)*\.$/.test(x.s)&&!/^(The|This|My|We|It|I)( [a-z]+)+\.$/.test(x.s))hb('sentence form '+x.s);
+    if(![1,2,3].includes(x.lv)||!x.j||/[A-Za-z]/.test(x.j))hb('sentence fields '+x.s);
+    const ws=x.s.replace('.','').split(' ');
+    if(ws.some(w=>w.length>6))hb('word too long for one row '+x.s);
+    if(x.lv===1&&(ws.length>4||x.s.length>12))hb('lv1 sentence too long '+x.s);
+    if(x.lv===2&&(ws.length>5||x.s.length>16))hb('lv2 sentence too long '+x.s);
+    if(x.s.length>22)hb('sentence too long '+x.s);
+  });
+  [1,2,3].forEach(l=>{ if(K.SENT.filter(x=>x.lv===l).length<8)hb('too few sentences at lv'+l); });
+  // 字形：52文字と . がそろっていて、4本線のきまった高さにおさまっている（y：0＝いちばん上の線、2＝基線、3＝いちばん下の線）
+  const DESC='gjpqy', ASC='bdfhklt';
+  [...ALL52,'.'].forEach(ch=>{
+    const g=HW.glyph(ch); if(!g||!g.v.length){hb('no glyph '+ch);return;}
+    g.v.slice(0,1).forEach((v,vi)=>{   // 画面に出るのは 1つめの形だけ（2つめからは 別の書き方を通すためのもの）
+      let x0=9,x1=-9,y0=9,y1=-9; v.s.forEach(s=>s.p.forEach(p=>{x0=Math.min(x0,p[0]);x1=Math.max(x1,p[0]);y0=Math.min(y0,p[1]);y1=Math.max(y1,p[1]);}));
+      const tag=ch+' v'+vi;
+      if(x0<-.02||x1>g.w+.02)hb('glyph wider than its box '+tag);
+      if(ch==='.'){ if(y0<1.6||y1>2.2)hb('period height '+tag); return; }
+      if(/[A-Z]/.test(ch)){ if(y0<-.05||y0>.15||y1>(ch==='Q'||ch==='J'?2.45:2.08)||y1<1.9)hb('capital height '+tag+' '+y0.toFixed(2)+'..'+y1.toFixed(2)); return; }
+      const top=ASC.includes(ch)?[-.05,.55]:(ch==='i'||ch==='j')?[.2,.75]:[.85,1.15], bot=DESC.includes(ch)?[2.6,3.08]:[1.9,2.1];
+      if(y0<top[0]||y0>top[1]||y1<bot[0]||y1>bot[1])hb('small letter height '+tag+' '+y0.toFixed(2)+'..'+y1.toFixed(2));
+    });
+  });
+  // 判定：お手本どおりの字は どの形（別の書き方）でも合格し、なぞりも合格する
+  ALL52.forEach(ch=>{
+    HW.glyph(ch).v.forEach((v,vi)=>{ if(!HW.judge(tplInk(ch,vi),ch).ok)hb('own shape rejected '+ch+' v'+vi); });
+    if(!HW.traceOK(tplInk(ch,0),ch,0))hb('own tracing rejected '+ch);
+    if(!HW.traceOK(tplInk(ch,0).map(s=>s.map(p=>[p[0]+.1,p[1]-.08])),ch,0))hb('shifted tracing rejected '+ch);
+  });
+  // 判定：ちがう字は通さない（おなじ字の大文字・小文字と I/l は別あつかい）。お手本どおりに書いた ちがう字は 1組も通らないこと
+  const passed=[];
+  ALL52.forEach(w=>ALL52.forEach(t=>{ if(w===t||HW.same(w,t))return; if(HW.judge(tplInk(w,0),t).ok)passed.push(w+'>'+t); }));
+  if(passed.length)hb('a different letter is accepted: '+passed.join(' '));
+  [['b','d'],['d','b'],['p','q'],['q','p'],['n','u'],['u','n'],['m','w'],['w','m'],['M','W'],['W','M'],['a','e'],['s','z'],['S','Z'],['E','F'],['b','p'],['g','q'],['b','h'],['i','l'],['N','Z'],['A','H'],['R','P'],['R','B'],['c','e'],['v','u'],['X','K'],['x','y']]
+    .forEach(([w,t])=>{ if(HW.judge(tplInk(w,0),t).ok)hb('look-alike accepted: wrote '+w+' for '+t); if(HW.traceOK(tplInk(w,0),t,(HW.glyph(w).w-HW.glyph(t).w)/-2))hb('look-alike accepted when tracing: wrote '+w+' over '+t); });
+  // 判定：左右を うらがえした字（鏡文字）は通さない。左右対称の字（うらがえしても同じ形）だけは 通ってよい
+  const SYMM='AHIMOTUVWXYilotvwx', flip=ch=>{const g=HW.glyph(ch);return tplInk(ch,0).map(s=>s.map(p=>[g.w-p[0],p[1]]));};
+  ALL52.forEach(ch=>{
+    const j=HW.judge(flip(ch),ch);
+    if(SYMM.includes(ch)){ if(!j.ok)hb('symmetric letter rejected when flipped '+ch); }
+    else { if(j.ok)hb('mirror writing accepted '+ch); if(!'mnu'.includes(ch)&&!'bdpq'.includes(ch)&&!j.mirror)hb('mirror writing not recognised as such '+ch); }
+    if(HW.judge(tplInk(ch,0),ch).mirror)hb('correct letter reported as mirror writing '+ch);
+  });
+  // 判定：大文字と小文字の取りちがえは通さず、そうだと知らせる（T の所に t、c の所に C など）
+  [...ABC26].forEach(c=>{ const C=c.toUpperCase();
+    [[c,C],[C,c]].forEach(([w,t])=>{ const j=HW.judge(tplInk(w,0),t); if(j.ok)hb('other case accepted: wrote '+w+' for '+t); else if(!j.wrongCase)hb('other case not recognised as such: wrote '+w+' for '+t); });
+    [c,C].forEach(x=>HW.glyph(x).v.forEach((v,vi)=>{ if(HW.judge(tplInk(x,vi),x).wrongCase)hb('correct letter reported as wrong case '+x+' v'+vi); }));
+  });
+  { const flagged=[]; ALL52.forEach(w=>ALL52.forEach(t=>{ if(w.toLowerCase()!==t.toLowerCase()&&HW.judge(tplInk(w,0),t).wrongCase)flagged.push(w+'>'+t); }));
+    if(flagged.join()!=='l>i')hb('a different letter is reported as a case mix-up: '+flagged.join(' ')); }
+  // 形が同じ字（c o s u v w x z）は、4本線に対する高さで見分ける。基線（y=2）を中心に 大きさを変えて確かめる
+  const scaled=(ch,k)=>tplInk(ch,0).map(s=>s.map(p=>[p[0]*k,2-(2-p[1])*k]));
+  [...'cosuvwxz'].forEach(c=>{ const C=c.toUpperCase();
+    if(!HW.judge(scaled(c,1.4),c).ok)hb('a slightly large small letter is rejected '+c);
+    if(HW.judge(scaled(c,2),c).ok)hb('capital-sized letter accepted as small '+c);
+    if(!HW.judge(scaled(C,.75),C).ok)hb('a slightly small capital is rejected '+C);
+    if(HW.judge(scaled(C,.5),C).ok)hb('small-sized letter accepted as capital '+C);
+  });
+  // 判定：なにも書かない・点だけ・ぐちゃぐちゃ は通さない
+  let sd=12345; const rr=()=>{sd=(sd*1664525+1013904223)>>>0;return sd/4294967296;};
+  let scr=0,scrT=0,nS=0;
+  ALL52.forEach(ch=>{
+    if(HW.judge([],ch).ok||HW.traceOK([],ch,0))hb('empty accepted '+ch);
+    if(ch!=='i'&&ch!=='j'&&(HW.judge([[[.5,1.5],[.52,1.52]]],ch).ok||HW.traceOK([[[.5,1.5],[.52,1.52]]],ch,0)))hb('a dot accepted '+ch);
+    for(let k=0;k<12;k++){ const g=HW.glyph(ch); let x=rr()*g.w,y=rr()*3; const st=[]; for(let i=0;i<60;i++){x+=(rr()-.5)*.5;y+=(rr()-.5)*.6;x=Math.max(0,Math.min(g.w,x));y=Math.max(0,Math.min(3,y));st.push([x,y]);}
+      nS++; if(HW.judge([st],ch).ok)scr++; if(HW.traceOK([st],ch,0))scrT++; }
+  });
+  if(scr/nS>.02||scrT/nS>.03)hb('scribbles accepted too often: '+scr+' / '+scrT+' of '+nS);
+  // 判定：ピリオドは 基線の近くの小さい点だけ
+  if(!HW.judgeMark([[[.5,1.95],[.52,1.97]]],'.'))hb('period rejected');
+  if(HW.judgeMark([[[.5,.6],[.52,.62]]],'.'))hb('high dot accepted as period');
+  if(HW.judgeMark([[[.2,1],[.8,1.9]]],'.'))hb('a long line accepted as period');
+  // 判定：くずした字（大きさ・かたむき・ゆれ）でも だいたい通る。ちがう字は ほとんど通らない
+  const wob=(v,amt)=>{const sx=1+(rr()-.4)*.7*amt,sy=1+(rr()-.4)*.7*amt,sh=(rr()-.5)*.5*amt,rot=(rr()-.5)*18*amt*Math.PI/180,c=Math.cos(rot),sn=Math.sin(rot);
+    return v.s.map(st=>{ if(st.dot){const x=st.p[0][0]+(rr()-.5)*.2*amt,y=st.p[0][1]+(rr()-.5)*.2*amt;return [[x,y],[x+.03,y+.02]];}
+      const dx=(rr()-.5)*.16*amt,dy=(rr()-.5)*.16*amt,f1=1.5+rr()*2.5,f2=1.5+rr()*2.5,p1=rr()*6.3,p2=rr()*6.3,A=.045*amt;
+      return st.p.map((q,i)=>{const t=i/Math.max(1,st.p.length-1);let x=q[0]+dx+A*Math.sin(f1*6.28*t+p1),y=q[1]+dy+A*Math.sin(f2*6.28*t+p2);x=x*sx+sh*y;y=y*sy;return [x*c-y*sn,x*sn+y*c];});});};
+  let okN=0,totN=0,faN=0,faT=0;
+  ALL52.forEach(ch=>{ const g=HW.glyph(ch); for(let k=0;k<8;k++){ const ink=wob(g.v[k%g.v.length],.8); totN++; if(HW.judge(ink,ch).ok)okN++;
+      const o=ALL52[Math.floor(rr()*52)]; if(!HW.same(o,ch)){faT++; if(HW.judge(ink,o).ok)faN++;} } });
+  console.log('手書きの判定  くずした正しい字が通る '+(okN/totN*100).toFixed(1)+'%（'+okN+'/'+totN+'）  ちがう字として通る '+(faN/faT*100).toFixed(2)+'%（'+faN+'/'+faT+'）  ぐちゃぐちゃ書きが通る '+scr+'/'+nS+'（なぞり '+scrT+'/'+nS+'）  そっくりで通る組 '+passed.length);
+  if(okN/totN<.95)hb('distorted correct letters pass too rarely');
+  if(faN/faT>.01)hb('distorted letters pass as another letter too often');
+}
+const WRITE=new Set(K.SUBJ.write||[]);
+function checkWrite(t,lv,q,S){
+  const w=q.write, st=q.stage, said=q.say&&q.say.length===1&&q.say[0][0]==='en'&&q.say[0][1];
+  if(q.type!==t||!said||!q.cap||!q.after||typeof q.reveal!=='string'||!st||!w||typeof w.text!=='string'||q.opts||q.layout){fail(t,lv,q,'field');return;}
+  S.uniq.add(w.text); S.mode.add(w.mode);
+  const tx=w.text;
+  if(!/^[A-Za-z]+( [A-Za-z]+)*\.?$/.test(tx)||[...tx].some(c=>c!==' '&&!HW.glyph(c))){fail(t,lv,q,'text form / glyph');return;}
+  const one=/^[A-Za-z]$/.test(tx), word=K.W.find(x=>x.en===tx), sent=K.SENT.find(x=>x.s===tx);
+  const letterQ=()=>{ if(said!==tx.toUpperCase()||q.after!==tx.toUpperCase()||st.k!=='say'||st.t!==tx||q.reveal!=='') fail(t,lv,q,'letter fields'); };
+  const wordQ=(r,label)=>{ if(!word||word.r!==r||/[^a-z]/.test(tx)||said!==tx||q.after!==tx||q.tid!==word.i||st.k!=='pic'||st.e!==word.e||st.label!==label||q.reveal!==tx+' ＝ '+word.ja) fail(t,lv,q,'word fields'); };
+  switch(t){
+    case 'trace':
+      if(w.mode!=='trace') fail(t,lv,q,'mode');
+      if(lv===1){ if(!one||!/[A-Z]/.test(tx)) fail(t,lv,q,'level'); letterQ(); }
+      else if(lv===2){ if(!one||!/[a-z]/.test(tx)) fail(t,lv,q,'level'); letterQ(); }
+      else wordQ(1,tx);
+      break;
+    case 'copy':
+      if(w.mode!=='copy') fail(t,lv,q,'mode');
+      if(lv===1){ if(!one) fail(t,lv,q,'level'); letterQ(); }
+      else wordQ(lv===2?1:2,tx);
+      break;
+    case 'wword':
+      if(w.mode!=='free') fail(t,lv,q,'mode');
+      wordQ(lv===3?2:1,lv===1?tx:'');           // やさしい だけ つづりが見える
+      if(st.word!==tx) fail(t,lv,q,'word to reveal');
+      break;
+    case 'wsent':
+      if(!sent||said!==tx||q.after!==tx||st.k!=='say'||st.t!==tx){fail(t,lv,q,'sentence fields');break;}
+      if(w.mode!==(lv===3?'free':'copy')) fail(t,lv,q,'mode');
+      if((lv===1&&sent.lv!==1)||(lv===2&&sent.lv>2)||(lv===3&&sent.lv<2)) fail(t,lv,q,'level');
+      if((st.sub||'')!==(lv===1?sent.j:'')||q.reveal!==(lv===1?'':tx+' ＝ '+sent.j)) fail(t,lv,q,'hint');
+      break;
+    default: fail(t,lv,q,'no validator');
+  }
+}
+
 for(const t of K.TYPES) for(const lv of [1,2,3]){
-  const S=stats[t+lv]={opts:new Set(),pos:{},uniq:new Set(),retry:0};
+  const S=stats[t+lv]={opts:new Set(),pos:{},uniq:new Set(),retry:0,mode:new Set()};
   for(let n=0;n<N;n++){
     let q=K.GEN[t](lv); while(!q){S.retry++; q=K.GEN[t](lv);}
+    if(WRITE.has(t)){ checkWrite(t,lv,q,S); continue; }
     S.opts.add(q.opts.length); S.pos[q.ans]=(S.pos[q.ans]||0)+1; S.uniq.add(JSON.stringify([q.stage,q.opts]));
     const o=q.opts, a=o[q.ans], st=q.stage, said=q.say&&q.say[0]&&q.say[0][1], lang=q.say&&q.say[0]&&q.say[0][0];
     if(!(Number.isInteger(q.ans)&&q.ans>=0&&q.ans<o.length)){fail(t,lv,q,'ans range');continue;}
@@ -275,5 +406,15 @@ for(const t of K.TYPES) for(const lv of [1,2,3]){
     }
   }
 }
-for(const k in stats){const s=stats[k]; console.log(k.padEnd(10),'選択肢',[...s.opts].join('/'),' 正解位置',Object.keys(s.pos).sort().map(p=>Math.round(s.pos[p]/N*100)+'%').join(' '),' 種類',String(s.uniq.size).padStart(5),s.retry?(' 作り直し '+s.retry):'');}
+// かく：出る字・ことば・文に かたよりや ぬけがないか
+{
+  const U=k=>stats[k].uniq, need=(k,n)=>{ if(U(k).size<n){console.log('NG write variety',k,U(k).size,'<',n);bad++;} };
+  if(WRITE.size){
+    need('trace1',26);need('trace2',26);need('copy1',52);
+    const r1=K.W.filter(x=>x.r===1).length,r2=K.W.filter(x=>x.r===2).length;
+    need('trace3',r1);need('copy2',r1);need('copy3',r2);need('wword1',r1);need('wword2',r1);need('wword3',r2);
+    need('wsent1',K.SENT.filter(x=>x.lv===1).length);need('wsent2',K.SENT.filter(x=>x.lv<=2).length);need('wsent3',K.SENT.filter(x=>x.lv>=2).length);
+  }
+}
+for(const k in stats){const s=stats[k]; if(s.mode.size){console.log(k.padEnd(10),'書きかた',[...s.mode].join('/').padEnd(6),' 種類',String(s.uniq.size).padStart(5));continue;} console.log(k.padEnd(10),'選択肢',[...s.opts].join('/'),' 正解位置',Object.keys(s.pos).sort().map(p=>Math.round(s.pos[p]/N*100)+'%').join(' '),' 種類',String(s.uniq.size).padStart(5),s.retry?(' 作り直し '+s.retry):'');}
 console.log(bad?('FAILED '+bad):'ALL OK  ('+(N*K.TYPES.length*3)+' 問)');
