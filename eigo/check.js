@@ -68,6 +68,58 @@ const isWeak=(w,i)=>i>0&&(i===w.length-1||(i===w.length-2&&w[i+1]==='e')||!VOW.i
   K.PETS.forEach(p=>{ if(PET[p[0]]!==p[1]){console.log('NG table: pet',p);bad++;} });
 }
 
+// ---- シール：表と、出かたのきまり ----
+{
+  const sb=m=>{console.log('NG sticker:',m);bad++;};
+  const T=K.STK, by=K.STK_BY;
+  if(T.length!==36)sb('count '+T.length);
+  if(!uniq(T.map(c=>c.id)))sb('id dup');
+  T.forEach(c=>{
+    if(!/^[abc]\d\d$/.test(c.id)||by[c.id]!==c)sb('id '+c.id);
+    if(!['n','r','s'].includes(c.r)||c.id[0]!=={n:'a',r:'b',s:'c'}[c.r])sb('rarity '+c.id);
+    [[c.e,c.en,c.ja],[c.e2,c.en2,c.ja2]].forEach(([e,en,ja])=>{
+      if(!e||/[A-Za-z0-9ぁ-んァ-ヶ]/.test(e)||[...e.replace(/\ufe0f/g,'')].length!==1)sb('picture '+c.id+' '+e);
+      if(!/^([a-z]+( [a-z]+)?|UFO)$/.test(en)||en.length>13)sb('english '+c.id+' '+en);
+      if(!/^[ぁ-んァ-ヶー]+$/.test(ja)||ja.length>8)sb('japanese '+c.id+' '+ja);
+    });
+    if(!['hop','jelly','sway','slide','rumble','twirl','float','zoom'].includes(c.mv))sb('move '+c.id);
+  });
+  if(!uniq(T.flatMap(c=>[c.e,c.e2])))sb('picture dup');       // おなじ絵が 2つの シールに 出ない
+  if(!uniq(T.flatMap(c=>[c.en,c.en2])))sb('english dup');     // おなじ ことばも 出ない
+  const nR={n:0,r:0,s:0}; T.forEach(c=>nR[c.r]++);
+  if(nR.n!==22||nR.r!==10||nR.s!==4)sb('rarity counts '+JSON.stringify(nR));
+  if(K.EVO_N!==3||K.PAGE!==10)sb('EVO_N / PAGE');
+  // 出かた：たくさん引いて、割合・ページの さいごは レア以上・まだ もっていない シールが 出やすい・つづけて同じが出にくい を確かめる
+  let sd=2026; const rnd=()=>{sd=(sd*1664525+1013904223)>>>0;return sd/4294967296;};
+  const tier={n:0,r:0,s:0}, lastTier={n:0,r:0,s:0}; let draws=0, rep2=0, firstAll=[], firstEvoAll=[];
+  for(let run=0;run<300;run++){
+    const ids=[]; let all=0, evoAll=0;
+    for(let nth=1;nth<=600;nth++){
+      const id=K.pickSticker(ids,nth,[],rnd);
+      if(!by[id]){sb('unknown id '+id);break;}
+      const t=by[id].r; draws++;
+      if(nth%10===0){lastTier[t]++; if(t==='n')sb('page end is normal at '+nth);} else tier[t]++;
+      if(ids.length&&ids[ids.length-1]===id)rep2++;
+      ids.push(id);
+      const c=K.stickerCounts(ids), kinds=Object.keys(c);
+      if(!all&&kinds.length===36)all=nth;
+      if(!evoAll&&kinds.length===36&&kinds.every(k=>c[k]>=3))evoAll=nth;
+    }
+    firstAll.push(all||601); firstEvoAll.push(evoAll||601);
+  }
+  const base=tier.n+tier.r+tier.s, pct=x=>(x/base*100).toFixed(1)+'%';
+  if(Math.abs(tier.s/base-.03)>.006||Math.abs(tier.r/base-.17)>.012||Math.abs(tier.n/base-.80)>.012)sb('tier rates '+JSON.stringify(tier));
+  if(rep2/draws>.01)sb('same sticker twice in a row too often '+rep2+'/'+draws);
+  // おなじ回に 2まい出るとき、同じ シールに ならない（ほかに えらべるかぎり）
+  let same2=0; for(let i=0;i<20000;i++){const a=K.pickSticker([],1,[],rnd),b=K.pickSticker([],2,[a],rnd); if(a===b)same2++;}
+  if(same2)sb('two of the same in one round '+same2);
+  // まだ もっていない シールが 出やすい：はじめの 20まいで 15種類より多い
+  let kinds20=0; for(let i=0;i<400;i++){const ids=[];for(let n=1;n<=20;n++)ids.push(K.pickSticker(ids,n,[],rnd));kinds20+=Object.keys(K.stickerCounts(ids)).length;}
+  if(kinds20/400<15)sb('new stickers do not come out fast enough '+(kinds20/400).toFixed(1));
+  const med=a=>a.slice().sort((x,y)=>x-y)[a.length>>1];
+  console.log('シールの出かた  ノーマル '+pct(tier.n)+'  レア '+pct(tier.r)+'  スーパーレア '+pct(tier.s)+'（ページの さいごは レア '+lastTier.r+'・スーパーレア '+lastTier.s+'・ノーマル '+lastTier.n+'）  はじめの20まいの種類 '+(kinds20/400).toFixed(1)+'  ずかんが そろうまで '+med(firstAll)+'まい前後  ぜんぶ しんかまで '+med(firstEvoAll)+'まい前後');
+}
+
 // ---- かく：文の表・字形・判定の点検 ----
 const HW=K.HW, ABC26='abcdefghijklmnopqrstuvwxyz', UP26=ABC26.toUpperCase(), ALL52=[...UP26,...ABC26];
 const tplInk=(ch,vi)=>HW.glyph(ch).v[vi||0].s.map(s=>s.dot?[[s.p[0][0],s.p[0][1]],[s.p[0][0]+.02,s.p[0][1]+.02]]:s.p.map(p=>[p[0],p[1]]));
