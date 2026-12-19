@@ -250,7 +250,7 @@ button:focus-visible{outline:4px solid var(--blue);outline-offset:3px}
   <button class="book card press" id="book" aria-label="シールちょうと ずかんを ひらく">
     <span class="bk-head"><b>シールちょう</b><span id="bk-page">1ページめ</span><span class="bk-left" id="bk-left"></span></span>
     <span class="slots" id="slots"></span>
-    <span class="bk-foot"><span id="bk-zukan">ずかん 0 / 36</span><span class="bk-evo" id="bk-evo" hidden>しんか できる シールが あるよ！</span><span class="bk-go">ひらく<svg viewBox="0 0 100 100" aria-hidden="true"><use href="#i-play"/></svg></span></span>
+    <span class="bk-foot"><span id="bk-zukan">ずかん 0 / 43</span><span class="bk-evo" id="bk-evo" hidden>しんか できる シールが あるよ！</span><span class="bk-go">ひらく<svg viewBox="0 0 100 100" aria-hidden="true"><use href="#i-play"/></svg></span></span>
   </button>
 
   <div class="grown">
@@ -264,7 +264,7 @@ button:focus-visible{outline:4px solid var(--blue);outline-offset:3px}
     <button id="reset" class="pill">シールと ★を さいしょから</button>
     <p>こたえの絵や文字をタップします。まちがえても、正解するまで選びなおせます。問題は英語の声で読み上げます。ふくろうの吹き出しを押すと、もういちど聞けます。</p>
     <p>やさしい：英語の文字と日本語のヒントが出ます。ふつう：英語の文字だけが出ます。むずかしい：音だけで聞き取ります（読む・つづりは長いことば、計算は大きい数やかけ算になります）。5問ぜんぶ1回で正解すると、そのあそびに★がつきます。</p>
-    <p>あそびを1回終えるごとに、宝箱からシールが1枚出ます（ぜんぶ1回で正解なら2枚）。シールは36種類で、レア（金色）はおよそ6回に1回、スーパーレア（にじ色）はおよそ30回に1回出ます。シールちょうの各ページ（10枚）の最後の1枚は、かならずレア以上です。同じシールが3枚集まると「しんか」して、絵と英語が変わります（puppy → dog など。しんか後を合わせると、英語のことばは72こ）。ずかんでシールを押すと、英語で読み上げます。宝箱を開けずにホームへ戻っても、シールはシールちょうに入っています。</p>
+    <p>あそびを1回終えるごとに、宝箱からシールが1枚出ます（ぜんぶ1回で正解なら2枚）。シールは43種類で、レア（金色）はおよそ6回に1回、スーパーレア（にじ色）はおよそ30回に1回出ます。シールちょうの各ページ（10枚）の最後の1枚は、かならずレア以上です。同じシールが3枚集まると「しんか」して、絵と英語が変わります（puppy → dog など。しんか後を合わせると、英語のことばは86こ）。ずかんでシールを押すと、英語で読み上げます。宝箱を開けずにホームへ戻っても、シールはシールちょうに入っています。ずかんができる前の版でもらったシールも、ずかんに入ります。その絵が、しんかしたあとの絵（rocket、unicorn など）にあたるシールは、しんかしたすがたで入ります。</p>
     <p>「かく」は、ペンや指で4本線の上に字を書きます（1ますに1文字）。「できた！」を押すと、書いた字をお手本との形の近さで自動で判定します。書き順は見ていません。左右が反対の字（鏡文字）と、大文字・小文字の取りちがえは通りません（C と c のように形が同じ字は、4本線に対する高さで見分けます）。うまく書けていても「もういちど」になることや、形の似た字が通ることがあります。2回つづけて通らなかった ますには うすいお手本が出て なぞれるようになり、4回で「つぎへ」が出ます。ペンで書いているあいだは、手のひらが画面についても線になりません。</p>
     <p id="ver" hidden></p>
   </div>
@@ -606,6 +606,7 @@ var STICKERS=['🚀','🛸','🌍','🌈','🪐','🎸','⚽','🏆','🎨','�
 
 // シールの表： [id, え, えいご, にほんご, レア度（n=ノーマル r=レア s=スーパーレア）, しんか後の え, えいご, にほんご, タップしたときの うごき]
 // おなじ シールが 3まい あつまると しんかする（やることチェックリストのカードと同じきまり）。id は記録に使うので変えない
+// 前の版の シール（STICKERS の18種類）の絵は、どれも この表の どこかに出てくる（もとの絵か、しんか後の絵）
 var STK_RAW=[
   ['a01','🐶','puppy','こいぬ','n','🐕','dog','いぬ','hop'],
   ['a02','🐱','kitten','こねこ','n','🐈','cat','ねこ','sway'],
@@ -629,6 +630,11 @@ var STK_RAW=[
   ['a20','🍓','strawberry','いちご','n','🍰','cake','ケーキ','hop'],
   ['a21','🌽','corn','とうもろこし','n','🍿','popcorn','ポップコーン','hop'],
   ['a22','🌾','rice','いね','n','🍙','rice ball','おにぎり','jelly'],
+  ['a23','🎨','paint','えのぐ','n','🖼️','picture','え','jelly'],
+  ['a24','🧩','puzzle','パズル','n','🏅','medal','メダル','hop'],
+  ['a25','🎸','guitar','ギター','n','🎶','music','おんがく','sway'],
+  ['a26','🌍','earth','ちきゅう','n','🌞','sun','たいよう','twirl'],
+  ['a27','🎠','carousel','メリーゴーランド','n','🎡','Ferris wheel','かんらんしゃ','twirl'],
   ['b01','🥚','egg','たまご','r','🦖','dinosaur','きょうりゅう','rumble'],
   ['b02','🦎','lizard','とかげ','r','🐉','dragon','ドラゴン','rumble'],
   ['b03','☁️','cloud','くも','r','🌈','rainbow','にじ','float'],
@@ -639,6 +645,8 @@ var STK_RAW=[
   ['b08','⚽','ball','ボール','r','🏆','trophy','トロフィー','hop'],
   ['b09','⛰️','mountain','やま','r','🌋','volcano','かざん','rumble'],
   ['b10','🐬','dolphin','いるか','r','🐳','whale','くじら','hop'],
+  ['b11','🌙','moon','つき','r','🪐','planet','わくせい','float'],
+  ['b12','🐾','paw prints','あしあと','r','🦁','lion','ライオン','rumble'],
   ['c01','🐴','pony','ポニー','s','🦄','unicorn','ユニコーン','hop'],
   ['c02','💎','gem','ほうせき','s','👑','crown','おうかん','twirl'],
   ['c03','⭐','star','ほし','s','🌠','shooting star','ながれぼし','twirl'],
@@ -647,7 +655,12 @@ var STK_RAW=[
 var STK=STK_RAW.map(function(a){return {id:a[0],e:a[1],en:a[2],ja:a[3],r:a[4],e2:a[5],en2:a[6],ja2:a[7],mv:a[8]};});
 var STK_BY={};STK.forEach(function(c){STK_BY[c.id]=c;});
 var EVO_N=3,PAGE=10;   // しんかに いる まい数／シールちょうの 1ページの まい数
-function stickerCounts(ids){var m={};ids.forEach(function(id){if(STK_BY[id])m[id]=(m[id]||0)+1;});return m;}
+// 前の版で もらった シール（記録では '~'＋絵）は、その絵が出てくる シールとして ずかんに数える。しんか後の絵なら、しんかした すがたで入る
+var LEGACY={};
+(function(){var nz=function(e){return e.replace(/\uFE0F/g,'');};STICKERS.forEach(function(e){STK.forEach(function(c){if(nz(c.e)===nz(e))LEGACY[e]={id:c.id,evo:false};else if(nz(c.e2)===nz(e))LEGACY[e]={id:c.id,evo:true};});});})();
+function legacyOf(x){return typeof x==='string'&&x.charAt(0)==='~'&&LEGACY[x.slice(1)]||null;}
+function cardId(x){var L=legacyOf(x);return L?L.id:STK_BY[x]?x:null;}
+function stickerCounts(ids){var m={};ids.forEach(function(x){var id=cardId(x);if(id)m[id]=(m[id]||0)+1;});return m;}
 // 出る シール：ノーマル約80%・レア約17%・スーパーレア約3%。ページの さいごの 1まいは レア以上。まだ もっていない シールが 出やすい
 // ids：これまでの シール（もらった順）／nth：シールちょうの 何まいめか（1から）／batch：おなじ回に もう出た シール
 function pickSticker(ids,nth,batch,rnd){
@@ -657,7 +670,7 @@ function pickSticker(ids,nth,batch,rnd){
   var owned=stickerCounts(ids.concat(batch));
   var pool=STK.filter(function(c){return c.r===tier;});
   var fresh=pool.filter(function(c){return !owned[c.id];});
-  var recent=ids.slice(-2).concat(batch);
+  var recent=ids.slice(-2).map(cardId).concat(batch);
   var cand=(fresh.length&&rnd()<.7)?fresh:pool.filter(function(c){return recent.indexOf(c.id)<0;});
   if(!cand.length)cand=pool;
   return cand[Math.floor(rnd()*cand.length)].id;
@@ -1398,7 +1411,7 @@ var GEN={
 };
 function make(type,lv){for(var i=0;i<80;i++){var q=GEN[type](lv);if(q)return q;}throw new Error('もんだいを つくれません: '+type+lv);}
 
-globalThis.EG={R:R,GEN:GEN,make:make,TYPES:TYPES,SUBJ:SUBJ,ROUND:ROUND,STICKERS:STICKERS,STK:STK,STK_BY:STK_BY,EVO_N:EVO_N,PAGE:PAGE,stickerCounts:stickerCounts,pickSticker:pickSticker,W:W,COLS:COLS,SHP:SHP,PETS:PETS,FEEL:FEEL,LETTERS:LETTERS,SENT:SENT,HW:HW};
+globalThis.EG={R:R,GEN:GEN,make:make,TYPES:TYPES,SUBJ:SUBJ,ROUND:ROUND,STICKERS:STICKERS,STK:STK,STK_BY:STK_BY,EVO_N:EVO_N,PAGE:PAGE,LEGACY:LEGACY,legacyOf:legacyOf,cardId:cardId,stickerCounts:stickerCounts,pickSticker:pickSticker,W:W,COLS:COLS,SHP:SHP,PETS:PETS,FEEL:FEEL,LETTERS:LETTERS,SENT:SENT,HW:HW};
 })();
 </script>
 
@@ -1410,7 +1423,7 @@ var EG=globalThis.EG,R=EG.R,SUBJ=EG.SUBJ,STICKERS=EG.STICKERS,STK=EG.STK,STK_BY=
 var $=function(id){return document.getElementById(id);};
 var KEY='eigo-v1';
 var GAMES=EG.TYPES.concat(Object.keys(SUBJ).map(function(s){return 'mix-'+s;}));
-// cards：もらった シール（もらった順）。シールの id か、前の版のシール（'~'＋絵）／evo：しんかを 見た シール
+// cards：もらった シール（もらった順）。シールの id か、前の版のシール（'~'＋絵）／evo：しんかずみの シール（しんかを 見た／前の版で しんか後の絵を もらっていた）
 var S={level:1,sound:true,cards:[],evo:{},tab:'listen',clear:{}};
 var round=null,lastSig={};
 var PRAISE=['Good job!','Great!','Nice!','Well done!','Excellent!','Perfect!'];
@@ -1424,6 +1437,7 @@ function apply(d){
   if(Array.isArray(d.cards))S.cards=d.cards.filter(function(x){return typeof x==='string'&&(!!STK_BY[x]||(x.charAt(0)==='~'&&STICKERS.indexOf(x.slice(1))>=0));}).slice(0,6000);
   else if(Array.isArray(d.stickers))S.cards=d.stickers.filter(function(x,i,a){return STICKERS.indexOf(x)>=0&&a.indexOf(x)===i;}).map(function(x){return '~'+x;});   // 前の版の記録：もらっていた シールは そのまま のこす
   if(d.evo&&typeof d.evo==='object'){S.evo={};Object.keys(d.evo).forEach(function(k){if(STK_BY[k]&&d.evo[k])S.evo[k]=1;});}
+  S.cards.forEach(function(x){var L=EG.legacyOf(x);if(L&&L.evo)S.evo[L.id]=1;});   // 前の版で しんか後の絵（rocket など）を もらっていた シールは、しんかずみ
   if(d.clear&&typeof d.clear==='object'){
     S.clear={};
     GAMES.forEach(function(g){var c=d.clear[g];if(Array.isArray(c))S.clear[g]=[!!c[0],!!c[1],!!c[2]];});
@@ -1836,16 +1850,23 @@ function renderHome(){
 
 /* ---- シールちょう と ずかん（やることチェックリストのカードと同じきまり） ---- */
 var esc=function(t){return String(t).replace(/[&<>"]/g,function(c){return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c];});};
-// もらった順の一覧。n は その シールの 何まいめか（しんかしたあと、3まいめからは しんかした すがたで見せる）
-function entries(){var seen={};return S.cards.map(function(x){if(x.charAt(0)==='~')return {old:x.slice(1)};seen[x]=(seen[x]||0)+1;return {id:x,n:seen[x]};});}
-function kindIds(){return S.cards.filter(function(x){return x.charAt(0)!=='~';});}
+// もらった順の一覧。n は その シールの 何まいめか、evo は しんかした すがたで見せるか
+// （しんかしたあと、3まいめからは しんかした すがた。前の版の シールは もらったときの絵のまま。前の版で しんか後の絵を もらっていた シールは、そのあと もらったぶんも しんかした すがた）
+function entries(){
+  var seen={},legEvo={};
+  S.cards.forEach(function(x){var L=EG.legacyOf(x);if(L&&L.evo)legEvo[L.id]=1;});
+  return S.cards.map(function(x){
+    var L=EG.legacyOf(x),id=L?L.id:x;seen[id]=(seen[id]||0)+1;
+    return {id:id,n:seen[id],evo:L?L.evo:!!S.evo[id]&&(seen[id]>=EVO_N||!!legEvo[id])};
+  });
+}
 function counts(){return EG.stickerCounts(S.cards);}
 function pageState(es){var count=es.length,cur=count?Math.floor((count-1)/PAGE):0,inPage=count-cur*PAGE;return {count:count,cur:cur,inPage:inPage,full:count>0&&inPage===PAGE};}
 // いま どの すがたか：evo＝しんかずみ／ready＝しんか できる（まだ 見ていない）／base＝まだ
-function evoState(id,cn){return ((cn||counts())[id]||0)<EVO_N?'base':S.evo[id]?'evo':'ready';}
+function evoState(id,cn){var n=(cn||counts())[id]||0;return n&&S.evo[id]?'evo':n<EVO_N?'base':'ready';}
 function form(id,evolved){var k=STK_BY[id];return evolved?{e:k.e2,en:k.en2,ja:k.ja2,r:k.r,evo:true}:{e:k.e,en:k.en,ja:k.ja,r:k.r,evo:false};}
 function stkHTML(f,id){return '<span class="stk r-'+f.r+'"'+(id?' data-id="'+id+'" data-en="'+esc(f.en)+'"':'')+'><span class="em">'+f.e+'</span>'+(f.r==='n'?'':'<i class="rs"></i>')+(f.evo?'<i class="ev"></i>':'')+'</span>';}
-function entryHTML(en){return en.old?'<span class="stk r-n" data-id=""><span class="em">'+en.old+'</span></span>':stkHTML(form(en.id,en.n>=EVO_N&&!!S.evo[en.id]),en.id);}
+function entryHTML(en){return stkHTML(form(en.id,en.evo),en.id);}
 // シール（シールちょうの ページ・たからばこから出たもの）を タップ：うごいて、えいごを よむ
 function stkTap(el){
   if(!el||zkBusy)return;
@@ -1861,7 +1882,7 @@ function zkCell(k,cn){
     '<button class="zk-b" data-id="'+k.id+'" aria-label="'+esc(f.en+'（'+f.ja+'）'+(st==='ready'?'を しんかさせる':'を きく'))+'">'+stkHTML(f)+
     '<span class="zk-en'+(f.en.length>=9?' long':'')+'">'+esc(f.en)+'</span><span class="zk-ja">'+esc(f.ja)+'</span>'+
     '<span class="zk-c">'+(RAR[k.r]?RAR[k.r]+' ':'')+'×<b>'+n+'</b></span>'+
-    (n<EVO_N?'<span class="zk-dots" aria-label="しんかまで あと'+(EVO_N-n)+'まい">'+Array(n+1).join('●')+Array(EVO_N-n+1).join('○')+'</span>':'')+'</button></li>';
+    (n<EVO_N&&st!=='evo'?'<span class="zk-dots" aria-label="しんかまで あと'+(EVO_N-n)+'まい">'+Array(n+1).join('●')+Array(EVO_N-n+1).join('○')+'</span>':'')+'</button></li>';
 }
 var ZK_ORDER=STK.slice().sort(function(a,b){return 'nrs'.indexOf(a.r)-'nrs'.indexOf(b.r)||STK.indexOf(a)-STK.indexOf(b);});
 function renderAlbum(){
@@ -2057,7 +2078,7 @@ function padSkip(){
   round.tries=Math.max(1,round.tries);Pad.lock(true);Pad.show();win(true);
 }
 function finish(){
-  var total=round.list.length,perfect=round.first===total,ids=[],first=S.cards.length+1,base=kindIds(),n=perfect?2:1,i;
+  var total=round.list.length,perfect=round.first===total,ids=[],first=S.cards.length+1,base=S.cards.slice(),n=perfect?2:1,i;
   // シール：1かい おわるごとに 1まい。ぜんぶ 1かいで せいかいなら 2まい
   for(i=0;i<n;i++){ids.push(EG.pickSticker(base,S.cards.length+1,ids));S.cards.push(ids[i]);}
   if(perfect){var c=S.clear[round.game]||[false,false,false];c[round.level-1]=true;S.clear[round.game]=c;}
@@ -2120,7 +2141,7 @@ try{
 
 <!-- GitHub Pages など、Claudeの外で開いたとき：新しい版へ自動で切りかえる -->
 <script>
-const APP_VER = '20261219-b2ad72';
+const APP_VER = '20261220-10356e';
 const STANDALONE = !window.claude && window.top === window;
 (function(){
   'use strict';

@@ -72,14 +72,14 @@ const isWeak=(w,i)=>i>0&&(i===w.length-1||(i===w.length-2&&w[i+1]==='e')||!VOW.i
 {
   const sb=m=>{console.log('NG sticker:',m);bad++;};
   const T=K.STK, by=K.STK_BY;
-  if(T.length!==36)sb('count '+T.length);
+  if(T.length!==43)sb('count '+T.length);
   if(!uniq(T.map(c=>c.id)))sb('id dup');
   T.forEach(c=>{
     if(!/^[abc]\d\d$/.test(c.id)||by[c.id]!==c)sb('id '+c.id);
     if(!['n','r','s'].includes(c.r)||c.id[0]!=={n:'a',r:'b',s:'c'}[c.r])sb('rarity '+c.id);
     [[c.e,c.en,c.ja],[c.e2,c.en2,c.ja2]].forEach(([e,en,ja])=>{
       if(!e||/[A-Za-z0-9ぁ-んァ-ヶ]/.test(e)||[...e.replace(/\ufe0f/g,'')].length!==1)sb('picture '+c.id+' '+e);
-      if(!/^([a-z]+( [a-z]+)?|UFO)$/.test(en)||en.length>13)sb('english '+c.id+' '+en);
+      if(!/^([a-z]+( [a-z]+)?|UFO|Ferris wheel)$/.test(en)||en.length>13)sb('english '+c.id+' '+en);
       if(!/^[ぁ-んァ-ヶー]+$/.test(ja)||ja.length>8)sb('japanese '+c.id+' '+ja);
     });
     if(!['hop','jelly','sway','slide','rumble','twirl','float','zoom'].includes(c.mv))sb('move '+c.id);
@@ -87,7 +87,7 @@ const isWeak=(w,i)=>i>0&&(i===w.length-1||(i===w.length-2&&w[i+1]==='e')||!VOW.i
   if(!uniq(T.flatMap(c=>[c.e,c.e2])))sb('picture dup');       // おなじ絵が 2つの シールに 出ない
   if(!uniq(T.flatMap(c=>[c.en,c.en2])))sb('english dup');     // おなじ ことばも 出ない
   const nR={n:0,r:0,s:0}; T.forEach(c=>nR[c.r]++);
-  if(nR.n!==22||nR.r!==10||nR.s!==4)sb('rarity counts '+JSON.stringify(nR));
+  if(nR.n!==27||nR.r!==12||nR.s!==4)sb('rarity counts '+JSON.stringify(nR));
   if(K.EVO_N!==3||K.PAGE!==10)sb('EVO_N / PAGE');
   // 出かた：たくさん引いて、割合・ページの さいごは レア以上・まだ もっていない シールが 出やすい・つづけて同じが出にくい を確かめる
   let sd=2026; const rnd=()=>{sd=(sd*1664525+1013904223)>>>0;return sd/4294967296;};
@@ -102,8 +102,8 @@ const isWeak=(w,i)=>i>0&&(i===w.length-1||(i===w.length-2&&w[i+1]==='e')||!VOW.i
       if(ids.length&&ids[ids.length-1]===id)rep2++;
       ids.push(id);
       const c=K.stickerCounts(ids), kinds=Object.keys(c);
-      if(!all&&kinds.length===36)all=nth;
-      if(!evoAll&&kinds.length===36&&kinds.every(k=>c[k]>=3))evoAll=nth;
+      if(!all&&kinds.length===T.length)all=nth;
+      if(!evoAll&&kinds.length===T.length&&kinds.every(k=>c[k]>=3))evoAll=nth;
     }
     firstAll.push(all||601); firstEvoAll.push(evoAll||601);
   }
@@ -116,6 +116,20 @@ const isWeak=(w,i)=>i>0&&(i===w.length-1||(i===w.length-2&&w[i+1]==='e')||!VOW.i
   // まだ もっていない シールが 出やすい：はじめの 20まいで 15種類より多い
   let kinds20=0; for(let i=0;i<400;i++){const ids=[];for(let n=1;n<=20;n++)ids.push(K.pickSticker(ids,n,[],rnd));kinds20+=Object.keys(K.stickerCounts(ids)).length;}
   if(kinds20/400<15)sb('new stickers do not come out fast enough '+(kinds20/400).toFixed(1));
+  // 前の版の シール（18種類の絵）：どれも この表の どこかに 1回だけ出てきて（もとの絵か しんか後の絵）、ずかんに数えられる
+  const nz=e=>e.replace(/\ufe0f/g,'');
+  if(K.STICKERS.length!==18||!uniq(K.STICKERS))sb('old sticker list');
+  K.STICKERS.forEach(e=>{
+    const hits=T.filter(c=>nz(c.e)===nz(e)||nz(c.e2)===nz(e)), L=K.legacyOf('~'+e);
+    if(hits.length!==1)sb('old sticker '+e+' appears '+hits.length+' times in the table');
+    else if(!L||L.id!==hits[0].id||L.evo!==(nz(hits[0].e2)===nz(e)))sb('old sticker mapping '+e+' '+JSON.stringify(L));
+  });
+  if(K.legacyOf('~🐶')||K.legacyOf('🚀')||K.legacyOf('a01')||K.cardId('~x')!==null||K.cardId('zz')!==null||K.cardId('a01')!=='a01'||K.cardId('~🚀')!=='b04')sb('legacyOf / cardId');
+  { const c=K.stickerCounts(['~🚀','b04','~⚽','~🏆','a01','~x','zz']); if(JSON.stringify(c)!=='{"b04":2,"b08":2,"a01":1}')sb('counts with old stickers '+JSON.stringify(c)); }
+  // 前の版の シールを 持っていると、その シールは「まだ もっていない」あつかいに ならない（新しい シールが 出やすい）
+  { const old=K.STICKERS.map(e=>'~'+e), ownedOld=new Set(old.map(K.cardId)); let hit=0,n=0;
+    for(let i=0;i<4000;i++){const id=K.pickSticker(old,old.length+1,[],rnd); n++; if(ownedOld.has(id))hit++;}
+    if(hit/n>.35)sb('old stickers are not treated as owned '+hit+'/'+n); }
   const med=a=>a.slice().sort((x,y)=>x-y)[a.length>>1];
   console.log('シールの出かた  ノーマル '+pct(tier.n)+'  レア '+pct(tier.r)+'  スーパーレア '+pct(tier.s)+'（ページの さいごは レア '+lastTier.r+'・スーパーレア '+lastTier.s+'・ノーマル '+lastTier.n+'）  はじめの20まいの種類 '+(kinds20/400).toFixed(1)+'  ずかんが そろうまで '+med(firstAll)+'まい前後  ぜんぶ しんかまで '+med(firstEvoAll)+'まい前後');
 }
