@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no">
 <title>かず・ことば・えいご あそび</title>
-<meta name="claude:search" content="文字がまだ読めない幼児向けの知育あそび。絵や図を見て、答えの絵をタップするクイズで、「かず・かたち」「ことば」「えいご」の3つのタブに23種類の問題がある。数える・同じ形・しりとり・はじめの音・はんたいことば・英語の色や数やABCなど。問題は声で読み上げられ、正解すると花まるのスタンプが押され、終わるとシールがもらえる。色紙とシールの絵本のような見た目。">
+<meta name="claude:search" content="文字がまだ読めない幼児向けの知育あそび。絵や図を見て、答えの絵をタップするクイズで、「かず・かたち」「ことば」「えいご」の3つのタブに23種類の問題がある。数える・同じ形・しりとり・はじめの音・はんたいことば・英語の色や数やABCなど。問題は声で読み上げられ、正解すると花まるのスタンプが押される。終わるとシールがもらえ、30種類のシールを図鑑に集める。レアやスーパーレアがあり、同じシールが3まいで進化する。色紙とシールの絵本のような見た目。">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-title" content="あそび">
 <link rel="apple-touch-icon" href="apple-touch-icon.png">
@@ -54,6 +54,7 @@ button:focus-visible{outline:4px solid var(--blue);outline-offset:3px}
     <symbol id="i-home" viewBox="0 0 100 100"><path d="M12 46 50 14l38 32M22 40v44h56V40M42 84V60h16v24" fill="none" stroke="#22304F" stroke-width="8" stroke-linecap="round" stroke-linejoin="round"/></symbol>
     <symbol id="i-voice" viewBox="0 0 100 100"><path d="M14 40h16l22-18v56L30 60H14z" fill="#22304F" stroke="#22304F" stroke-width="6" stroke-linejoin="round"/><path d="M66 36c8 8 8 20 0 28M76 24c16 15 16 37 0 52" fill="none" stroke="#22304F" stroke-width="7" stroke-linecap="round"/></symbol>
     <symbol id="i-again" viewBox="0 0 100 100"><path d="M80 50a30 30 0 1 1-9-21M73 10v21H52" fill="none" stroke="#22304F" stroke-width="9" stroke-linecap="round" stroke-linejoin="round"/></symbol>
+    <symbol id="i-book" viewBox="0 0 100 100"><path d="M50 27c-9-8-22-10-36-8v55c14-2 27 0 36 8 9-8 22-10 36-8V19c-14-2-27 0-36 8zM50 27v55" fill="none" stroke="#22304F" stroke-width="8" stroke-linecap="round" stroke-linejoin="round"/></symbol>
     <symbol id="i-play" viewBox="0 0 100 100"><circle cx="50" cy="50" r="44" fill="#fff" stroke="#22304F" stroke-width="6"/><path d="M40 30v40l32-20z" fill="#F0524F" stroke="#22304F" stroke-width="5" stroke-linejoin="round"/></symbol>
   </defs>
 </svg>
@@ -74,8 +75,9 @@ button:focus-visible{outline:4px solid var(--blue);outline-offset:3px}
 .panel{flex:none;display:flex;flex-direction:column;gap:14px}
 .hero{flex:none;display:flex;align-items:center;gap:12px;width:100%;padding:10px 14px;background:var(--tc);border-radius:26px;text-align:left}
 .hero .stamp{width:54px;height:54px;flex:none;padding:5px;background:var(--paper);border:3px solid var(--ink);border-radius:50%;transform:rotate(-10deg)}
-.hero b{display:block;font:400 clamp(17px,4.8vw,30px)/1.25 var(--f-display)}
-.hero small{display:block;font-size:13px;line-height:1.35}
+.hero>span{min-width:0}
+.hero b{display:block;font:400 clamp(16px,4.4vw,30px)/1.25 var(--f-display);word-break:keep-all;overflow-wrap:anywhere}
+.hero small{display:block;font-size:13px;line-height:1.35;word-break:keep-all}
 .hero .go{width:40px;height:40px;flex:none;margin-left:auto}
 .tiles{flex:none;display:grid;grid-template-columns:repeat(2,1fr);gap:16px 12px}
 @media (min-width:640px){.tiles{grid-template-columns:repeat(4,1fr)}}
@@ -99,12 +101,27 @@ button:focus-visible{outline:4px solid var(--blue);outline-offset:3px}
 .qbox{display:grid;place-items:center;width:min(9vw,36px);height:min(9vw,36px);background:var(--paper);border:2.5px dashed var(--ink);border-radius:9px;font:400 min(4.8vw,19px)/1 var(--f-display);color:var(--blue)}
 .sil{filter:brightness(0);opacity:.82}
 .press:active{transform:translateY(4px);box-shadow:0 2px 0 var(--ink)}
-.book{flex:none;padding:10px 14px 12px;background:rgba(255,255,255,.62);border-radius:22px}
-.book h2{display:flex;justify-content:space-between;margin:0 0 8px;font-size:14px;line-height:1.3}
-.slots{display:grid;grid-template-columns:repeat(6,1fr);gap:8px;justify-items:center}
-@media (min-width:640px){.slots{grid-template-columns:repeat(9,1fr)}}
-.slot{display:grid;place-items:center;width:min(11.5vw,48px);height:min(11.5vw,48px);border:2.5px dashed #7F93B0;border-radius:50%;font-size:min(7.4vw,30px)}
-.slot.got{background:var(--paper);border:2.5px solid var(--ink)}
+.bookbtn{flex:none;display:flex;align-items:center;gap:14px;width:100%;padding:10px 14px;background:var(--paper);border-radius:24px;text-align:left}
+.bk-pics{--cw:44px;display:flex;flex:none;padding-right:2px}
+.bk-pics .stk{margin-right:-12px;border-width:2.5px;border-radius:10px;transform:rotate(-7deg)}
+.bk-pics .stk:nth-child(2){transform:rotate(2deg)}
+.bk-pics .stk:nth-child(3){margin-right:0;transform:rotate(9deg)}
+.bookbtn b{display:block;font:400 clamp(18px,5vw,28px)/1.25 var(--f-display)}
+.bookbtn>span:nth-child(2){flex:1 1 0;min-width:0}
+.bookbtn small{display:flex;flex-wrap:wrap;align-items:center;gap:2px 8px;font-size:14px;line-height:1.4}
+.bookbtn .go{width:40px;height:40px;flex:none;margin-left:auto}
+.bk-ready{padding:0 9px 1px;background:var(--red);border-radius:999px;color:#fff;font-size:12.5px;white-space:nowrap}
+@media (max-width:360px){.bookbtn .go{display:none}.bk-pics{--cw:38px}}
+/* シール（カード）：ふつう・レア（金）・スーパーレア（にじ）・しんか（金のわ） */
+.stk{position:relative;display:grid;place-items:center;width:var(--cw,62px);aspect-ratio:3/4;flex:none;background:#E9F7EF;border:3px solid var(--ink);border-radius:14px;font-size:calc(var(--cw,62px)*.56);line-height:1}
+.stk.rar-r{background:linear-gradient(140deg,#FFF6C8,#FFD34D 55%,#FFF0A0);border-color:#A87700;box-shadow:0 0 0 2px #FFE27A,0 0 12px rgba(255,196,40,.9)}
+.stk.rar-s{background:linear-gradient(#FFFBFF,#F1F7FF) padding-box,linear-gradient(120deg,#FF6B6B,#FFA94D,#FFD43B,#69DB7C,#4DABF7,#9775FA,#F783AC) border-box;border-color:transparent;box-shadow:0 0 12px rgba(151,117,250,.75)}
+.stk.evo{box-shadow:0 0 0 3px #FFD23F,0 0 14px 3px rgba(255,214,90,.9)}
+.stk.king>.em:first-child{transform:translateY(13%)}
+.stk .crown{position:absolute;left:50%;top:3%;font-size:.5em;transform:translateX(-50%)}
+.stk.unknown{background:rgba(255,255,255,.5);border:3px dashed #7F93B0;box-shadow:none}
+.stk.unknown .em{filter:brightness(0);opacity:.2}
+.stk .qm{font:400 .8em/1 var(--f-display);color:#7F93B0}
 .grown{flex:none;display:flex;flex-wrap:wrap;align-items:center;gap:8px 10px;font-size:14px}
 .grown h2{margin:0;font-size:14px;flex-basis:100%}
 .grown p{margin:0;flex-basis:100%;font-size:13px;line-height:1.5}
@@ -191,14 +208,11 @@ button:focus-visible{outline:4px solid var(--blue);outline-offset:3px}
     </div>
   </div>
 
-  <div class="book">
-    <h2><span>シールちょう</span><span id="bookcount">0 / 18</span></h2>
-    <div class="slots" id="slots">
-      <span class="slot"></span><span class="slot"></span><span class="slot"></span><span class="slot"></span><span class="slot"></span><span class="slot"></span>
-      <span class="slot"></span><span class="slot"></span><span class="slot"></span><span class="slot"></span><span class="slot"></span><span class="slot"></span>
-      <span class="slot"></span><span class="slot"></span><span class="slot"></span><span class="slot"></span><span class="slot"></span><span class="slot"></span>
-    </div>
-  </div>
+  <button class="bookbtn card press" id="bookbtn" data-open="book">
+    <span class="bk-pics" id="bk-pics" aria-hidden="true"><span class="stk unknown"><span class="qm">？</span></span><span class="stk unknown"><span class="qm">？</span></span><span class="stk unknown"><span class="qm">？</span></span></span>
+    <span><b>シール ずかん</b><small><span id="bookcount">0 / 30</span><span class="bk-ready" id="bookready" hidden>しんか できるよ！</span></small></span>
+    <svg class="go" viewBox="0 0 100 100" aria-hidden="true"><use href="#i-play"/></svg>
+  </button>
 
   <div class="grown">
     <h2>おとなの方へ</h2>
@@ -210,6 +224,7 @@ button:focus-visible{outline:4px solid var(--blue);outline-offset:3px}
     <button id="sound" class="pill" aria-pressed="true">おと・こえ あり</button>
     <button id="reset" class="pill">シールを さいしょから</button>
     <p>こたえの絵をタップします。まちがえても、正解するまで選びなおせます。ことば・えいごは問題を声で読み上げます。ひよこの吹き出しを押すと、もういちど聞けます。</p>
+    <p>おわるとシールが1まい（チャレンジは2まい）もらえます。シールは30種類で、レア（金色）はおよそ6回に1回、スーパーレア（にじ色）はおよそ30回に1回出ます。同じシールが3まい集まると、ずかんで「しんか」できます。</p>
     <p id="ver" hidden></p>
   </div>
 </section>
@@ -304,17 +319,28 @@ button:focus-visible{outline:4px solid var(--blue);outline-offset:3px}
 <!-- ============ けっか ============ -->
 <section id="result" class="screen" hidden>
 <style>
-#result{align-items:center;justify-content:center;gap:14px;text-align:center;overflow-y:auto}
-.medal{position:relative;width:min(46vw,190px);height:min(46vw,190px);flex:none}
+#result{align-items:center;justify-content:center;gap:12px;text-align:center;overflow-y:auto}
+.medal{position:relative;width:min(24vw,104px);height:min(24vw,104px);flex:none}
 .medal .disc{position:absolute;inset:0;background:var(--paper);border:3.5px solid var(--ink);border-radius:50%}
 .medal .h{position:absolute;left:9%;top:9%;width:82%;height:82%;transform:rotate(-10deg)}
 .medal .c{position:absolute;right:-16%;bottom:-8%;width:46%;height:46%;animation:hop 1s ease-in-out 3}
+@media (max-height:620px){.medal{display:none}}
 #result h2{margin:0;font:400 clamp(28px,9vw,50px)/1.2 var(--f-display);text-wrap:balance}
 #rstars{flex:none;width:100%}
-.newst{display:flex;align-items:center;gap:10px;padding:5px 18px 5px 8px;background:var(--paper);border:3px solid var(--ink);border-radius:999px;font-size:17px}
-.newst .em{font-size:42px}
+.got{flex:none;display:flex;justify-content:center;gap:14px}
+.gcard{--cw:min(27vw,21vh,150px);container-type:inline-size;display:flex;flex-direction:column;align-items:center;gap:5px;width:calc(var(--cw) + 30px);animation:cardin .5s cubic-bezier(.2,1.4,.4,1) both}
+.gcard:nth-child(2){animation-delay:.35s}
+.gcard .nm{font:400 19px/1.25 var(--f-display);word-break:keep-all;overflow-wrap:anywhere}
+@supports (font-size:1cqw){.gcard .nm{font-size:min(19px,calc(94cqw/var(--n,4)))}}
+.gtags{display:flex;flex-wrap:wrap;justify-content:center;gap:4px}
+.tag{padding:0 9px 1px;background:var(--paper);border:2px solid var(--ink);border-radius:999px;font-size:12.5px;line-height:1.45;white-space:nowrap}
+.tag.new{background:var(--yellow)}
+.tag.rar-r{background:#FFD34D}
+.tag.rar-s{background:linear-gradient(90deg,#FFB3B3,#FFE08A,#B8F0C0,#A9D4FF,#D3BEFF)}
+.tag.go{background:var(--red);color:#fff}
+@keyframes cardin{0%{transform:translateY(24px) scale(.5) rotate(-8deg);opacity:0}100%{transform:none;opacity:1}}
 .actions{display:flex;flex-wrap:wrap;justify-content:center;gap:14px}
-.abtn{display:flex;align-items:center;gap:8px;min-height:60px;padding:10px 22px;background:var(--yellow);border-radius:999px;font-size:19px}
+.abtn{display:flex;align-items:center;gap:8px;min-height:58px;padding:10px 18px;background:var(--yellow);border-radius:999px;font-size:19px}
 .abtn.sub{background:var(--paper)}
 .abtn svg{width:28px;height:28px}
 .forgrown{margin:0;font-size:14px}
@@ -326,12 +352,63 @@ button:focus-visible{outline:4px solid var(--blue);outline-offset:3px}
   </div>
   <h2>よく できました！</h2>
   <div class="stars" id="rstars" aria-hidden="true"></div>
-  <div class="newst" id="newst"></div>
+  <div class="got" id="got"></div>
   <div class="actions">
     <button id="again" class="abtn card press"><svg viewBox="0 0 100 100" aria-hidden="true"><use href="#i-again"/></svg>もういっかい</button>
+    <button id="tobook" class="abtn sub card press" data-open="book"><svg viewBox="0 0 100 100" aria-hidden="true"><use href="#i-book"/></svg>ずかん</button>
     <button id="tohome" class="abtn sub card press"><svg viewBox="0 0 100 100" aria-hidden="true"><use href="#i-home"/></svg>ホーム</button>
   </div>
   <p class="forgrown" id="forgrown"></p>
+</section>
+
+<!-- ============ シール ずかん ============ -->
+<section id="book" class="screen" hidden>
+<style>
+#book{overflow-y:auto;-webkit-overflow-scrolling:touch}
+.bk-title{margin:0;font:400 clamp(22px,6.4vw,36px)/1.2 var(--f-display)}
+.bk-sum{flex:none;margin:0;font-size:16px;line-height:1.4}
+.bk-sum b{font-size:1.3em}
+.bk-sum .ev{margin-left:14px}
+.bk-hint{flex:none;margin:0;font-size:14px;line-height:1.6}
+.bk-hint b{display:inline-block;margin-bottom:2px;padding:0 10px 1px;background:var(--yellow);border:2px solid var(--ink);border-radius:999px}
+.zukan{flex:none;list-style:none;margin:0;padding:4px 0 12px;display:grid;grid-template-columns:repeat(auto-fill,minmax(98px,1fr));gap:16px 10px}
+@media (min-width:640px){.zukan{grid-template-columns:repeat(auto-fill,minmax(136px,1fr));gap:20px 14px}}
+.zk{--cw:62px;position:relative;container-type:inline-size;min-width:0}
+@supports (width:1cqw){.zk{--cw:min(62cqw,100px)}}
+.zk-b,.zk-u{display:flex;flex-direction:column;align-items:center;gap:5px;width:100%;height:100%;padding:10px 4px 8px;border-radius:18px;text-align:center}
+.zk-b{background:var(--paper);border:3px solid var(--ink);box-shadow:0 5px 0 var(--ink)}
+.zk-u{background:rgba(255,255,255,.35);border:3px dashed #9FB2CB}
+.zk-n{font-size:15px;line-height:1.25;word-break:keep-all;overflow-wrap:anywhere}
+@supports (font-size:1cqw){.zk-n{font-size:min(clamp(15px,12cqw,19px),calc(82cqw/var(--n,4)))}}
+.zk-dots{font-size:11px;line-height:1.3;letter-spacing:3px}
+.zk-c,.zk-go{padding:0 8px 1px;border:2px solid var(--ink);border-radius:999px;background:var(--paper);font-size:11.5px;line-height:1.4;white-space:nowrap}
+.zk-go{padding:1px 8px 2px;border-radius:12px;line-height:1.25;white-space:normal;word-break:keep-all}
+.zk-c.rar-r{background:#FFD34D}
+.zk-c.rar-s{background:linear-gradient(90deg,#FFB3B3,#FFE08A,#B8F0C0,#A9D4FF,#D3BEFF)}
+.zk-c.evo{background:#FFE27A}
+.stk .cnt{position:absolute;right:-12px;top:-10px;z-index:1;min-width:2.1em;padding:1px 6px 2px;background:var(--red);border:2.5px solid var(--ink);border-radius:999px;color:#fff;font:900 max(12px,calc(var(--cw)*.2))/1.15 var(--f-body);text-align:center;white-space:nowrap}
+.zk-go{background:var(--red);color:#fff}
+.zk.zk-ready .stk{animation:wobble 1.6s ease-in-out infinite}
+.zk.wig .stk{animation:wig .5s ease-in-out}
+.zk.charging .stk{animation:charge 1.15s ease-in forwards}
+.zk.evopop .stk{animation:evopop .7s cubic-bezier(.2,1.5,.4,1)}
+.zk.evopop::after{content:"しんか！";position:absolute;left:50%;top:-14px;z-index:2;padding:1px 10px 2px;background:var(--yellow);border:2.5px solid var(--ink);border-radius:999px;font:400 16px/1.3 var(--f-display);white-space:nowrap;pointer-events:none;animation:floatup 1.8s ease-out forwards}
+.burst{position:absolute;left:50%;top:40%;z-index:3;width:0;height:0;pointer-events:none}
+.burst i{position:absolute;left:-8px;top:-8px;width:16px;height:16px;background:var(--c);clip-path:polygon(50% 0,62% 38%,100% 50%,62% 62%,50% 100%,38% 62%,0 50%,38% 38%);opacity:0;animation:burst .95s ease-out forwards}
+@keyframes burst{0%{opacity:1;transform:rotate(var(--a)) translateY(0) scale(.4)}60%{opacity:1}100%{opacity:0;transform:rotate(var(--a)) translateY(var(--d)) scale(1.1)}}
+@keyframes wobble{0%,100%{transform:rotate(-5deg)}50%{transform:rotate(5deg)}}
+@keyframes wig{0%,100%{transform:none}25%{transform:rotate(-10deg) scale(1.08)}75%{transform:rotate(10deg) scale(1.08)}}
+@keyframes charge{0%{transform:none;filter:brightness(1)}70%{transform:scale(1.15) rotate(-3deg);filter:brightness(1.5)}100%{transform:scale(.6);filter:brightness(3)}}
+@keyframes evopop{0%{transform:scale(.3)}100%{transform:none}}
+@keyframes floatup{0%{opacity:0;transform:translate(-50%,6px) scale(.5)}15%{opacity:1;transform:translate(-50%,0) scale(1.1)}70%{opacity:1;transform:translate(-50%,-4px)}100%{opacity:0;transform:translate(-50%,-16px)}}
+</style>
+  <div class="bar">
+    <button id="book-home" class="rbtn press" aria-label="ホームへ もどる"><svg viewBox="0 0 100 100" aria-hidden="true"><use href="#i-home"/></svg></button>
+    <h2 class="bk-title">シール ずかん</h2>
+  </div>
+  <p class="bk-sum">あつめた <b id="bk-own">0</b> / <span id="bk-all">30</span><span class="ev">しんか <b id="bk-evo">0</b> / <span id="bk-all2">30</span></span></p>
+  <p class="bk-hint" id="bk-hint"></p>
+  <ul class="zukan" id="zukan"></ul>
 </section>
 
 <!-- もんだいづくり（画面に依存しない部分） -->
@@ -356,7 +433,6 @@ var SHADOWS={animal:['🐘','🦒','🐇','🐢','🐟','🦆','🐍','🦋','�
 var COLORS=['red','yellow','blue','green','orange','purple'];
 var SHAPES1=['circle','triangle','square','star','heart'];
 var SHAPES2=SHAPES1.concat(['rect','diamond','oval']);
-var STICKERS=['🦁','🐼','🐨','🦊','🐯','🐰','🐧','🐳','🦄','🐝','🦖','🐙','🐶','🐱','🐘','🐬','🦉','🐢'];
 
 // ことばの表： [え, よみ, えいご, なかま, 絵を見て名前が1つに決まる=1, いっしょに出さない組, 英語で音が似ている組]
 var RAW=[
@@ -431,6 +507,46 @@ var SPOKEN={'いくつ あるかな？':'いくつあるかな？','おなじ �
 'いちばん ながいのは どれ？':'一番長いのは、どれ？','いちばん みじかいのは どれ？':'一番短いのは、どれ？','ひとつだけ ちがうのは どれ？':'一つだけ違うのは、どれ？',
 'つぎは どれかな？':'次は、どれかな？','この かげは どれかな？':'この影は、どれかな？'};
 function fDomain(x){return x.d;} function fConf(x){return x.conf;} function fEc(x){return x.ec;}
+
+/* ---------- シール ずかん ---------- */
+// [え, なまえ, えいご, レア度（n ノーマル / r レア / s スーパーレア）, しんかした え, しんかした なまえ, しんかした えいご]
+// 「しんかした え」がないシールは、おなじ絵に かんむりをのせた「おうさま」になる。
+// 先頭の「え」が記録のキーになるので、あとから変えない（前の版でもらったシールも、この絵で引きつぐ）
+var STK_RAW=[
+['🐶','いぬ','dog','n','🐺','おおかみ','wolf'],['🐱','ねこ','cat','n'],['🐰','うさぎ','rabbit','n'],['🐼','ぱんだ','panda','n'],
+['🐨','こあら','koala','n'],['🦊','きつね','fox','n'],['🐧','ぺんぎん','penguin','n'],['🐘','ぞう','elephant','n'],['🐢','かめ','turtle','n'],
+['🐝','はち','bee','n','','じょおうばち','queen bee'],['🐙','たこ','octopus','n'],
+['🐥','ひよこ','chick','n','🐔','にわとり','chicken'],['🐛','あおむし','caterpillar','n','🦋','ちょうちょ','butterfly'],
+['🐟','さかな','fish','n','🦈','さめ','shark'],['🐵','さる','monkey','n','🦍','ごりら','gorilla'],['🐷','ぶた','pig','n','🐗','いのしし','boar'],
+['🚗','くるま','car','n','🏎️','レーシングカー','racing car'],['🚃','でんしゃ','train','n','🚄','しんかんせん','bullet train'],
+['🦁','らいおん','lion','r'],['🐯','とら','tiger','r'],['🐬','いるか','dolphin','r'],['🦉','ふくろう','owl','r','🦅','わし','eagle'],
+['🐳','くじら','whale','r'],['✈️','ひこうき','airplane','r','🚀','ロケット','rocket'],['🌙','つき','moon','r','🌕','まんげつ','full moon'],
+['🐍','へび','snake','r','🐉','りゅう','dragon'],
+['🦄','ユニコーン','unicorn','s'],['🦖','ティラノサウルス','tyrannosaurus','s'],['🦕','ブラキオサウルス','brachiosaurus','s'],
+['⭐','ほし','star','s','🌟','きらきらぼし','shining star']
+];
+var EVO_N=3;                                             // おなじシールが3まいで しんか
+var RAR_LABEL={n:'ノーマル',r:'レア',s:'スーパーレア'};
+var SPK2={'しんかんせん':'新幹線','まんげつ':'満月','きらきらぼし':'キラキラ星','じょおうばち':'女王バチ'};
+function spk(name){return SPK2[name]||SPK[name]||kata(name);}
+var STK=STK_RAW.map(function(r){
+  return {id:r[0],e:r[0],name:r[1],en:r[2],r:r[3],sp:spk(r[1]),
+    evo:{e:r[4]||r[0],crown:!r[4],name:r[5]||(r[1]+'の おうさま'),en:r[6]||('king '+r[2]),sp:r[5]?spk(r[5]):spk(r[1])+'の王様'}};
+});
+var STK_BY={};STK.forEach(function(c){STK_BY[c.id]=c;});
+// 出るシール：ノーマル約80%・レア約17%・スーパーレア約3%。まだ持っていないシールが出やすく、直前の2まいとは重なりにくい
+// counts＝{シール: まい数}、recent＝直前にもらったシール、batch＝今回いっしょにもらうシール
+function pickSticker(counts,recent,batch){
+  batch=batch||[];var avoid=(recent||[]).concat(batch);
+  var x=Math.random(),tier=x<.03?'s':x<.2?'r':'n',owned={},k;
+  for(k in counts)owned[k]=counts[k];
+  batch.forEach(function(id){owned[id]=(owned[id]||0)+1;});
+  var pool=STK.filter(function(c){return c.r===tier;});
+  var fresh=pool.filter(function(c){return !owned[c.id];});
+  var cand=(fresh.length&&Math.random()<.7)?fresh:pool.filter(function(c){return avoid.indexOf(c.id)<0;});
+  if(!cand.length)cand=pool;
+  return R.pick(cand).id;
+}
 
 // はんたい ことば（g がおなじ組は、いっしょに出さない）
 var OPP=[
@@ -805,7 +921,7 @@ var GEN={
 };
 function make(type,lv){for(var i=0;i<60;i++){var q=GEN[type](lv);if(q)return q;}throw new Error('もんだいを つくれません: '+type+lv);}
 
-globalThis.KK={R:R,GEN:GEN,make:make,TYPES:TYPES,SUBJ:SUBJ,STICKERS:STICKERS,COLORS:COLORS,
+globalThis.KK={R:R,GEN:GEN,make:make,TYPES:TYPES,SUBJ:SUBJ,COLORS:COLORS,STK:STK,STK_BY:STK_BY,EVO_N:EVO_N,RAR_LABEL:RAR_LABEL,pickSticker:pickSticker,
   W:W,ALT:ALT,SPOKEN:SPOKEN,OPP:OPP,SEQS:SEQS,ACTS:ACTS,CATJ:CATJ,DOM:DOM,SHIRI:SHIRI,NUMEN:NUMEN,COLG:COLG,SHEN:SHEN,LOOK:LOOK,SOUND:SOUND,plain:plain};
 })();
 </script>
@@ -814,10 +930,10 @@ globalThis.KK={R:R,GEN:GEN,make:make,TYPES:TYPES,SUBJ:SUBJ,STICKERS:STICKERS,COL
 <script>
 (function(){
 'use strict';
-var KK=globalThis.KK,R=KK.R,SUBJ=KK.SUBJ,STICKERS=KK.STICKERS;
+var KK=globalThis.KK,R=KK.R,SUBJ=KK.SUBJ,STK=KK.STK,STK_BY=KK.STK_BY,EVO_N=KK.EVO_N,RAR=KK.RAR_LABEL;
 var $=function(id){return document.getElementById(id);};
 var KEY='kazukatachi-v1';
-var S={level:1,sound:true,stickers:[],tab:'math'};
+var S={level:1,sound:true,tab:'math',zk:{},evo:[],last:[]};   // zk＝シールのまい数、evo＝しんかずみ、last＝直前にもらった2まい
 var round=null,lastSig={};
 var PRAISE=['正解！','すごい！','やったね！','ピンポーン！','じょうず！'];
 var PRAISE_EN=['Good job!','Great!','Yes!','Well done!'];
@@ -828,7 +944,15 @@ function apply(d){
   if([1,2,3].indexOf(d.level)>=0)S.level=d.level;
   if(typeof d.sound==='boolean')S.sound=d.sound;
   if(SUBJ[d.tab])S.tab=d.tab;
-  if(Array.isArray(d.stickers))S.stickers=d.stickers.filter(function(x,i,a){return STICKERS.indexOf(x)>=0&&a.indexOf(x)===i;});
+  if(d.zk&&typeof d.zk==='object'){
+    var z={};Object.keys(d.zk).forEach(function(id){var n=Math.floor(+d.zk[id]);if(STK_BY[id]&&n>0)z[id]=Math.min(n,9999);});
+    S.zk=z;
+    S.evo=Array.isArray(d.evo)?d.evo.filter(function(id,i,a){return STK_BY[id]&&z[id]>=EVO_N&&a.indexOf(id)===i;}):[];
+    S.last=Array.isArray(d.last)?d.last.filter(function(id){return STK_BY[id];}).slice(-2):[];
+  }else if(Array.isArray(d.stickers)){
+    // 前の版の記録（もらったシールの絵のならび）：1まいずつ持っていることにして引きつぐ
+    d.stickers.forEach(function(e){if(STK_BY[e]&&!S.zk[e])S.zk[e]=1;});
+  }
 }
 function load(){try{apply(JSON.parse(localStorage.getItem(KEY)||'null'));}catch(e){}}
 function save(){try{localStorage.setItem(KEY,JSON.stringify(S));}catch(e){}}
@@ -846,6 +970,10 @@ function sfx(k){
   if(k==='ok'){tone(1318.5,0,.22,'sine',.2);tone(1046.5,.18,.5,'sine',.2);}
   else if(k==='ng'){tone(233,0,.16,'triangle',.11);tone(196,.12,.24,'triangle',.1);}
   else if(k==='fan'){[523.25,659.25,783.99,1046.5].forEach(function(f,i){tone(f,i*.13,.4,'triangle',.17);});}
+  else if(k==='rare'){[1568,2093,2637].forEach(function(f,i){tone(f,.55+i*.09,.3,'sine',.12);});}
+  else if(k==='srare'){[1568,1976,2349,2637,3136].forEach(function(f,i){tone(f,.55+i*.09,.4,'sine',.13);});}
+  else if(k==='evoUp'){[392,440,494,523,587,659,740,784,880,988].forEach(function(f,i){tone(f,i*.11,.16,'square',.05);});}
+  else if(k==='evoDone'){[523.25,659.25,783.99,1046.5].forEach(function(f){tone(f,0,.9,'triangle',.11);});tone(2093,.1,.5,'sine',.1);}
 }
 /* ---- こえ ---- */
 // iPhone・iPad では、ページから選べる声の一覧に機械的な声（Eloquence）しか出ないことがある。
@@ -976,15 +1104,71 @@ function stageHTML(s){
 function starsHTML(n,on){var s='';for(var i=0;i<n;i++)s+='<svg viewBox="0 0 100 100"'+(on?' class="on"':'')+'><use href="#i-star"/></svg>';return s;}
 
 /* ---- がめん ---- */
-function show(name){['home','play','result'].forEach(function(id){$(id).hidden=id!==name;});}
+function show(name){['home','play','result','book'].forEach(function(id){$(id).hidden=id!==name;});}
+
+/* ---- シール ずかん ---- */
+// いまの すがた：base＝まだ・ready＝しんか できる（3まい集まった）・evo＝しんかずみ
+function evoState(id){if((S.zk[id]||0)<EVO_N)return 'base';return S.evo.indexOf(id)>=0?'evo':'ready';}
+function formOf(c,st){return st==='evo'?{e:c.evo.e,crown:c.evo.crown,name:c.evo.name,en:c.evo.en,sp:c.evo.sp,evo:true}:{e:c.e,crown:false,name:c.name,en:c.en,sp:c.sp,evo:false};}
+// cnt：もっている まい数（2まい以上のときだけ、右上に出す）
+function cardHTML(c,f,cnt){return '<span class="stk rar-'+c.r+(f.evo?' evo':'')+(f.crown?' king':'')+'"><span class="em">'+f.e+'</span>'+(f.crown?'<span class="em crown">👑</span>':'')+(cnt>1?'<span class="cnt" aria-label="'+cnt+'まい">×'+cnt+'</span>':'')+'</span>';}
+// なまえ：あいだの空白で折りかえす。--n は いちばん長い行の文字数（はばに合わせて字を小さくする）
+function nameHTML(name,cls){var n=Math.max.apply(null,name.split(' ').map(function(x){return x.length;}));return '<span class="'+cls+'" style="--n:'+n+'">'+name+'</span>';}
+function repeat(ch,n){var s='';for(var i=0;i<n;i++)s+=ch;return s;}
+function renderBook(){
+  var own=0,evo=0,ready=0;
+  var order=STK.filter(function(c){return c.r==='n';}).concat(STK.filter(function(c){return c.r==='r';}),STK.filter(function(c){return c.r==='s';}));
+  $('zukan').innerHTML=order.map(function(c){
+    var n=S.zk[c.id]||0;
+    if(!n)return '<li class="zk"><div class="zk-u"><span class="stk unknown"><span class="em">'+c.e+'</span></span><span class="zk-n">？？？</span>'+(c.r==='n'?'':'<span class="zk-c rar-'+c.r+'">'+RAR[c.r]+'</span>')+'</div></li>';
+    var st=evoState(c.id),f=formOf(c,st);own++;if(st==='evo')evo++;if(st==='ready')ready++;
+    var extra=st==='ready'?'<span class="zk-go">タップで しんか！</span>':st==='evo'?'<span class="zk-c evo">しんか</span>'
+      :'<span class="zk-dots" aria-label="しんかまで あと'+(EVO_N-n)+'まい">'+repeat('●',n)+repeat('○',EVO_N-n)+'</span>';
+    return '<li class="zk'+(st==='base'?'':' zk-'+st)+'"><button class="zk-b press" data-id="'+c.id+'" aria-label="'+(st==='ready'?c.name+'を しんかさせる':f.name)+'">'+cardHTML(c,f,n)+nameHTML(f.name,'zk-n')+extra+'</button></li>';
+  }).join('');
+  $('bk-own').textContent=own;$('bk-evo').textContent=evo;$('bk-all').textContent=$('bk-all2').textContent=STK.length;
+  $('bk-hint').innerHTML=own?(ready?'<b>しんか できる シールが あるよ！ タップしてね。</b><br>':'')+'おなじ シールが 3まい あつまると しんかするよ！<br>もっている シールを タップすると、なまえを いうよ！'
+    :'もんだいを さいごまで やると、シールが もらえるよ！';
+}
+// しんかしたとき：きらきらを とびちらせる
+var BURST=['#FFD23F','#FFFFFF','#FF8FD0','#7FD0F5','#B6F09C'];
+function burst(li){
+  var h='',i;for(i=0;i<12;i++)h+='<i style="--a:'+(i*30+R.int(-8,8))+'deg;--d:'+(-R.int(52,86))+'px;--c:'+BURST[i%BURST.length]+'"></i>';
+  var el=document.createElement('span');el.className='burst';el.setAttribute('aria-hidden','true');el.innerHTML=h;li.appendChild(el);
+  setTimeout(function(){if(el.parentNode)el.parentNode.removeChild(el);},1100);
+}
+function zkItem(id){var bs=document.querySelectorAll('.zk-b');for(var i=0;i<bs.length;i++)if(bs[i].getAttribute('data-id')===id)return bs[i].parentNode;return null;}
+function openBook(){hush();round=null;renderBook();show('book');$('book').scrollTop=0;}
+function tapSticker(b){
+  var id=b.getAttribute('data-id'),c=STK_BY[id],li=b.parentNode,st=evoState(id);
+  if(!c||li.classList.contains('charging'))return;
+  if(st!=='ready'){
+    var f=formOf(c,st);li.classList.remove('wig','evopop');void li.offsetWidth;li.classList.add('wig');
+    speak([['ja',f.sp],['en',f.en]]);return;
+  }
+  // しんか：ためてから、すがたが かわる
+  li.classList.add('charging');sfx('evoUp');
+  setTimeout(function(){
+    if(S.evo.indexOf(id)<0)S.evo.push(id);save();
+    if($('book').hidden)return;
+    renderBook();renderHome();
+    var now=zkItem(id);if(now){now.classList.add('evopop');burst(now);}
+    sfx('evoDone');speak([['ja','進化！ '+c.evo.sp+'！'],['en',c.evo.en]]);
+  },1200);
+}
 function renderHome(){
   var i,bs=document.querySelectorAll('.seg button'),ts=document.querySelectorAll('.tab');
   for(i=0;i<bs.length;i++)bs[i].setAttribute('aria-pressed',String(+bs[i].getAttribute('data-lv')===S.level));
   for(i=0;i<ts.length;i++){var id=ts[i].getAttribute('data-tab');ts[i].setAttribute('aria-selected',String(id===S.tab));$('panel-'+id).hidden=id!==S.tab;}
   $('sound').setAttribute('aria-pressed',String(S.sound));
   $('sound').textContent=S.sound?'おと・こえ あり':'おと・こえ なし';
-  $('slots').innerHTML=STICKERS.map(function(e){return S.stickers.indexOf(e)>=0?'<span class="slot got em">'+e+'</span>':'<span class="slot"></span>';}).join('');
-  $('bookcount').textContent=S.stickers.length+' / '+STICKERS.length;
+  // ずかんの入口：さいきん もらったシールを3まいまで見せる
+  var own=STK.filter(function(c){return S.zk[c.id];}),pics=[],k;
+  S.last.slice().reverse().concat(own.map(function(c){return c.id;})).forEach(function(id){if(S.zk[id]&&pics.indexOf(id)<0&&pics.length<3)pics.push(id);});
+  var h='';for(k=0;k<3;k++)h+=pics[k]?cardHTML(STK_BY[pics[k]],formOf(STK_BY[pics[k]],evoState(pics[k]))):'<span class="stk unknown"><span class="qm">？</span></span>';
+  $('bk-pics').innerHTML=h;
+  $('bookcount').textContent=own.length+' / '+STK.length;
+  $('bookready').hidden=!own.some(function(c){return evoState(c.id)==='ready';});
 }
 function sig(q){return JSON.stringify([q.stage,q.opts]);}
 function startRound(game){
@@ -1037,12 +1221,21 @@ function answer(btn){
   },q.en?2100:q.type==='kmora'?3400:(q.type==='kshiri'||q.type==='kopp')?2900:q.after?2400:1700);
 }
 function finish(){
-  var total=round.list.length,left=STICKERS.filter(function(e){return S.stickers.indexOf(e)<0;}),got=null;
-  if(left.length){got=R.pick(left);S.stickers.push(got);save();}
+  // シール：ふつうは1まい、チャレンジは2まい
+  var total=round.list.length,many=/^mix-/.test(round.game)?2:1,got=[],i,top='n';
+  for(i=0;i<many;i++)got.push(KK.pickSticker(S.zk,S.last,got));
+  var cards=got.map(function(id){
+    var c=STK_BY[id],n=S.zk[id]=(S.zk[id]||0)+1,st=evoState(id),f=formOf(c,st);
+    if(c.r==='s'||(c.r==='r'&&top==='n'))top=c.r;
+    var tags=(n===1?'<span class="tag new">はじめて！</span>':'<span class="tag">'+n+'まいめ</span>')+(c.r==='n'?'':'<span class="tag rar-'+c.r+'">'+RAR[c.r]+'</span>')+(st==='ready'?'<span class="tag go">しんか できるよ！</span>':'');
+    return {sp:f.sp,html:'<div class="gcard">'+cardHTML(c,f)+nameHTML(f.name,'nm')+'<span class="gtags">'+tags+'</span></div>'};
+  });
+  S.last=S.last.concat(got).slice(-2);save();
   $('rstars').innerHTML=starsHTML(total,true);
-  $('newst').innerHTML=got?'<span class="em">'+got+'</span><span>あたらしい シール！</span>':'<span class="em">👑</span><span>シール ぜんぶ あつめたよ！</span>';
+  $('got').innerHTML=cards.map(function(x){return x.html;}).join('');
   $('forgrown').textContent='1かいめで せいかい：'+round.first+' / '+total+'もん';
-  renderHome();show('result');sfx('fan');speak('よくできました！');
+  renderHome();show('result');$('result').scrollTop=0;sfx('fan');if(top!=='n')sfx(top==='s'?'srare':'rare');
+  speak('よくできました！ '+cards.map(function(x){return x.sp;}).join('と、')+'のシールだよ！');
 }
 function goHome(){hush();round=null;show('home');$('home').scrollTop=0;}
 
@@ -1052,6 +1245,7 @@ document.addEventListener('gesturestart',function(e){e.preventDefault();});
 document.addEventListener('contextmenu',function(e){e.preventDefault();});
 $('home').addEventListener('click',function(e){
   var g=e.target.closest('[data-game]');if(g){startRound(g.getAttribute('data-game'));return;}
+  if(e.target.closest('[data-open="book"]')){openBook();return;}
   var tb=e.target.closest('[data-tab]');if(tb){S.tab=tb.getAttribute('data-tab');save();renderHome();return;}
   var lv=e.target.closest('[data-lv]');if(lv){S.level=+lv.getAttribute('data-lv');save();renderHome();}
 });
@@ -1059,7 +1253,7 @@ $('sound').addEventListener('click',function(){S.sound=!S.sound;if(!S.sound)hush
 var resetArmed=0;
 $('reset').addEventListener('click',function(){
   var b=$('reset');
-  if(Date.now()-resetArmed<4000){S.stickers=[];save();renderHome();resetArmed=0;b.textContent='シールを さいしょから';return;}
+  if(Date.now()-resetArmed<4000){S.zk={};S.evo=[];S.last=[];save();renderHome();resetArmed=0;b.textContent='シールを さいしょから';return;}
   resetArmed=Date.now();b.textContent='もういちど おすと けします';
   setTimeout(function(){if(resetArmed&&Date.now()-resetArmed>=3900){resetArmed=0;b.textContent='シールを さいしょから';}},4000);
 });
@@ -1069,13 +1263,16 @@ $('btn-home').addEventListener('click',goHome);
 $('btn-voice').addEventListener('click',function(){if(round&&round.say)speak(round.say);});
 $('again').addEventListener('click',function(){startRound(round?round.game:'mix-math');});
 $('tohome').addEventListener('click',goHome);
+$('tobook').addEventListener('click',openBook);
+$('book-home').addEventListener('click',goHome);
+$('zukan').addEventListener('click',function(e){var b=e.target.closest('.zk-b');if(b)tapSticker(b);});
 
 /* ---- はじめる ---- */
 var hot=window.claude&&window.claude.hot;
 load();renderHome();
 try{window.speechSynthesis&&window.speechSynthesis.getVoices();}catch(e){}
 try{
-  if(hot&&hot.snapshot)hot.snapshot(function(){return {level:S.level,sound:S.sound,stickers:S.stickers,tab:S.tab};});
+  if(hot&&hot.snapshot)hot.snapshot(function(){return {level:S.level,sound:S.sound,tab:S.tab,zk:S.zk,evo:S.evo,last:S.last};});
   if(hot&&hot.ready)hot.ready(function(d){apply(d);renderHome();});
   else if(hot&&hot.data){apply(hot.data);renderHome();}
 }catch(e){}
@@ -1084,7 +1281,7 @@ try{
 
 <!-- GitHub Pages など、Claudeの外で開いたとき：新しい版へ自動で切りかえる -->
 <script>
-const APP_VER = '20261218-2d0de6';
+const APP_VER = '20261219-b792e6';
 const STANDALONE = !window.claude && window.top === window;
 (function(){
   'use strict';

@@ -1,4 +1,4 @@
-// 問題の点検用：全23種類×3レベルの問題を大量に作り、「正解がちょうど1つ」になっているかを、出題側とは別に書いたきまりで確かめる
+// 問題の点検用：全23種類×3レベルの問題を大量に作り、「正解がちょうど1つ」になっているかを、出題側とは別に書いたきまりで確かめる。シール ずかんの表と出かたも点検する
 // つかい方： node asobi/check.js asobi/index.html   （最後に ALL OK と出ればよい。公開ページでは使わない）
 const fs=require('fs');
 const html=fs.readFileSync(process.argv[2],'utf8');
@@ -109,6 +109,35 @@ for(const t of K.TYPES) for(const lv of [1,2,3]){
     default: fail(t,lv,q,'no validator');
     }
   }
+}
+// ---- シール ずかん ----
+{
+  const T=K.STK, ids=T.map(c=>c.id), OLD=['🦁','🐼','🐨','🦊','🐯','🐰','🐧','🐳','🦄','🐝','🦖','🐙','🐶','🐱','🐘','🐬','🦉','🐢'];
+  const sf=(why,x)=>{ if(bad<12) console.log('NG sticker',why,JSON.stringify(x||'')); bad++; };
+  if(T.length!==30) sf('count',T.length);
+  if(new Set(ids).size!==T.length) sf('duplicate picture');
+  if(new Set(T.map(c=>c.name)).size!==T.length) sf('duplicate name');
+  const tiers=T.reduce((a,c)=>(a[c.r]=(a[c.r]||0)+1,a),{}); if(tiers.n!==18||tiers.r!==8||tiers.s!==4) sf('tiers',tiers);
+  OLD.forEach(e=>{ if(!K.STK_BY[e]) sf('old sticker missing',e); });
+  const evoPics=T.filter(c=>!c.evo.crown).map(c=>c.evo.e), evoNames=T.map(c=>c.evo.name);
+  if(new Set(evoPics).size!==evoPics.length) sf('duplicate evolved picture');
+  evoPics.forEach(e=>{ if(ids.includes(e)) sf('evolved picture is also a base sticker',e); });
+  if(new Set(evoNames).size!==evoNames.length) sf('duplicate evolved name');
+  evoNames.forEach(n=>{ if(T.some(c=>c.name===n)) sf('evolved name equals a base name',n); });
+  T.forEach(c=>{ if(!c.name||!c.en||!c.sp||!c.evo.name||!c.evo.en||!c.evo.sp||!'nrs'.includes(c.r)) sf('empty field',c.id);
+    if(c.evo.crown!==(c.evo.e===c.id)) sf('crown flag',c.id); if(/\s/.test(c.sp)||/\s/.test(c.evo.sp)) sf('spoken form has a space',c.id); });
+  // 出かた：レア度の割合
+  const M=300000, cnt={n:0,r:0,s:0}; for(let i=0;i<M;i++){ const id=K.pickSticker({},[],[]); if(!K.STK_BY[id]){sf('unknown id',id);break;} cnt[K.STK_BY[id].r]++; }
+  const pr=k=>cnt[k]/M; if(Math.abs(pr('s')-.03)>.004||Math.abs(pr('r')-.17)>.006||Math.abs(pr('n')-.80)>.006) sf('tier rates',cnt);
+  // 直前の2まいとは重ならない（全部持っているとき）
+  const all={}; ids.forEach(id=>all[id]=5); let rep=0; for(let i=0;i<60000;i++){ const rec=[T[i%18].id,T[(i+7)%18].id]; const id=K.pickSticker(all,rec,[]); if(rec.includes(id)) rep++; } if(rep) sf('repeats a recent sticker',rep);
+  // 2まい同時にもらうとき、同じものにならない
+  let same=0; for(let i=0;i<60000;i++){ const a=K.pickSticker(all,[],[]), b=K.pickSticker(all,[],[a]); if(a===b) same++; } if(same) sf('same sticker twice in one batch',same);
+  // 集まるまでの回数の目安（1回1まい）
+  const runs=[]; for(let t=0;t<400;t++){ const c={}; let last=[], n=0, own=0; while(own<30&&n<5000){ const id=K.pickSticker(c,last,[]); if(!c[id]) own++; c[id]=(c[id]||0)+1; last=last.concat(id).slice(-2); n++; } runs.push(n); }
+  runs.sort((a,b)=>a-b);
+  const half=[]; for(let t=0;t<400;t++){ const c={}; let last=[], n=0, own=0; while(own<15){ const id=K.pickSticker(c,last,[]); if(!c[id]) own++; c[id]=(c[id]||0)+1; last=last.concat(id).slice(-2); n++; } half.push(n); } half.sort((a,b)=>a-b);
+  console.log('シール: 30種類 / 出かた n '+(pr('n')*100).toFixed(1)+'% r '+(pr('r')*100).toFixed(1)+'% s '+(pr('s')*100).toFixed(1)+'% / 半分(15種類)まで 中央値 '+half[200]+'まい / 全部まで 中央値 '+runs[200]+'まい（多い場合 '+runs[360]+'まい）');
 }
 for(const k in stats){const s=stats[k]; console.log(k.padEnd(10),'選択肢',[...s.opts].join('/'),' 正解位置',Object.values(s.pos).map(v=>Math.round(v/N*100)+'%').join(' '),' 種類',String(s.uniq.size).padStart(5),s.retry?(' 作り直し '+s.retry):'');}
 console.log(bad?('FAILED '+bad):'ALL OK  ('+(N*K.TYPES.length*3)+' 問)');
