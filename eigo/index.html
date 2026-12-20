@@ -264,7 +264,7 @@ button:focus-visible{outline:4px solid var(--blue);outline-offset:3px}
     <button id="reset" class="pill">シールと ★を さいしょから</button>
     <p>こたえの絵や文字をタップします。まちがえても、正解するまで選びなおせます。問題は英語の声で読み上げます。ふくろうの吹き出しを押すと、もういちど聞けます。</p>
     <p>やさしい：英語の文字と日本語のヒントが出ます。ふつう：英語の文字だけが出ます。むずかしい：音だけで聞き取ります（読む・つづりは長いことば、計算は大きい数やかけ算になります）。5問ぜんぶ1回で正解すると、そのあそびに★がつきます。</p>
-    <p>あそびを1回終えるごとに、宝箱からシールが1枚出ます（ぜんぶ1回で正解なら2枚）。シールは43種類で、レア（金色）はおよそ6回に1回、スーパーレア（にじ色）はおよそ30回に1回出ます。シールちょうの各ページ（10枚）の最後の1枚は、かならずレア以上です。同じシールが3枚集まると「しんか」して、絵と英語が変わります（puppy → dog など。しんか後を合わせると、英語のことばは86こ）。ずかんでシールを押すと、英語で読み上げます。宝箱を開けずにホームへ戻っても、シールはシールちょうに入っています。ずかんができる前の版でもらったシールも、ずかんに入ります。その絵が、しんかしたあとの絵（rocket、unicorn など）にあたるシールは、しんかしたすがたで入ります。</p>
+    <p>あそびを1回終えるごとに、宝箱からシールが1枚出ます（ぜんぶ1回で正解なら2枚）。シールは43種類で、レア（金色）はおよそ6回に1回、スーパーレア（にじ色）はおよそ30回に1回出ます。シールちょうの各ページ（10枚）の最後の1枚は、かならずレア以上です。同じシールが3枚集まると「しんか」して、絵と英語が変わります（puppy → dog など。しんか後を合わせると、英語のことばは86こ）。しんかできるシールが宝箱から出たときは、そのシールをタップするとしんかします。タップしなかったときは、ずかんでシールをタップするとしんかします。ずかんでシールを押すと、英語で読み上げます。宝箱を開けずにホームへ戻っても、シールはシールちょうに入っています。ずかんができる前の版でもらったシールも、ずかんに入ります。その絵が、しんかしたあとの絵（rocket、unicorn など）にあたるシールは、しんかしたすがたで入ります。</p>
     <p>「かく」は、ペンや指で4本線の上に字を書きます（1ますに1文字）。「できた！」を押すと、書いた字をお手本との形の近さで自動で判定します。書き順は見ていません。左右が反対の字（鏡文字）と、大文字・小文字の取りちがえは通りません（C と c のように形が同じ字は、4本線に対する高さで見分けます）。うまく書けていても「もういちど」になることや、形の似た字が通ることがあります。2回つづけて通らなかった ますには うすいお手本が出て なぞれるようになり、4回で「つぎへ」が出ます。ペンで書いているあいだは、手のひらが画面についても線になりません。</p>
     <p id="ver" hidden></p>
   </div>
@@ -420,6 +420,14 @@ button.flash:active{transform:rotate(-1.5deg) translateY(3px);box-shadow:0 3px 0
 .rw-name b{font:700 min(5.6vw,23px)/1.2 var(--f-latin);white-space:nowrap}
 .rw.multi .rw-name b{font-size:min(4.6vw,20px)}
 .rw-name small{font-size:12px;line-height:1.3;white-space:nowrap}
+/* しんか できる シール（宝箱から出たとき）：ひかって ゆれ、上に「タップで しんか！」。カードの どこを タップしても しんかする */
+.rw-go{position:absolute;left:50%;top:-12px;z-index:8;padding:1px 12px 2px;background:var(--yellow);border:2.5px solid var(--ink);border-radius:999px;font-size:15px;line-height:1.4;white-space:nowrap;transform:translateX(-50%);pointer-events:none;opacity:0}
+.rw.done .rw-card.ready{pointer-events:auto;cursor:pointer}
+.rw.done .rw-card.ready .rw-go{opacity:1;animation:gonudge 1s ease-in-out infinite}
+.rw.done .rw-card.ready .stk{animation:evoready 1.1s ease-in-out infinite}
+@keyframes gonudge{0%,100%{transform:translateX(-50%)}50%{transform:translateX(-50%) translateY(-5px)}}
+@keyframes evoready{0%,100%{transform:none;filter:drop-shadow(0 0 0 rgba(255,214,77,0))}50%{transform:scale(1.07) rotate(-4deg);filter:drop-shadow(0 0 14px #FFD64D)}}
+.rw-evo{padding:1px 12px;background:var(--yellow);border:2px solid var(--ink);border-radius:999px}
 .new{position:absolute;left:-12px;top:-8px;z-index:3;padding:0 8px;background:var(--red);color:#fff;border:2px solid var(--ink);border-radius:999px;font:700 12.5px/1.5 var(--f-latin);transform:rotate(-12deg)}
 .rw-reveal{display:flex;flex-direction:column;align-items:center;gap:3px;min-height:4.6em;font-size:15px;line-height:1.4;visibility:hidden}
 .rw-reveal.show{visibility:visible;animation:enter .35s ease-out}
@@ -451,6 +459,7 @@ button.flash:active{transform:rotate(-1.5deg) translateY(3px);box-shadow:0 3px 0
   .rw-name b,.rw.multi .rw-name b{font-size:28px}
   .rw-name small{font-size:15px}
   .new{font-size:15px}
+  .rw-go{top:-14px;font-size:19px}
   .rw-hint,.rw-x{font-size:19px}
   .rw-reveal{font-size:19px}
   .rw-rare{font-size:24px}
@@ -1465,6 +1474,7 @@ function sfx(k){
   else if(k==='srare'){[523.25,659.25,783.99,1046.5,1318.5,1568,2093].forEach(function(f,i){tone(f,i*.1,.55,'triangle',.15);});}
   else if(k==='evoup'){for(var i=0;i<12;i++)tone(330*Math.pow(1.105,i),i*.09,.14,'square',.05);}
   else if(k==='evodone'){[1046.5,1318.5,1568,2093].forEach(function(f){tone(f,0,.9,'triangle',.11);});tone(2637,.12,.7,'sine',.1);}
+  else if(k==='ready'){[1318.5,1760,2349.3].forEach(function(f,i){tone(f,i*.09,.26,'sine',.09);});}
   else if(k==='tap'){tone(880,0,.12,'sine',.12);tone(1318.5,.07,.16,'sine',.1);}
 }
 /* ---- こえ（asobi と同じしくみ） ---- */
@@ -1949,7 +1959,7 @@ var rw=null,rwTok=0;
 function rewardSetup(ids,first){
   var cn=counts(),inB={},used={},es=entries(),ps=pageState(es),last=first+ids.length-1,top='n',filled=[],i;
   ids.forEach(function(id){inB[id]=(inB[id]||0)+1;if('nrs'.indexOf(STK_BY[id].r)>'nrs'.indexOf(top))top=STK_BY[id].r;});
-  // 1まいずつの ようす：evolve＝この回で 3まいに なったので、目の前で しんかする／evo＝もう しんかずみ
+  // 1まいずつの ようす：evolve＝しんか できる（3まい以上で まだ しんかしていない）。タップすると その場で しんか／evo＝もう しんかずみ
   var cards=ids.map(function(id){
     var st=evoState(id,cn),c={id:id,isNew:cn[id]===inB[id],evolve:st==='ready'&&!used[id],evo:st==='evo'};
     used[id]=1;c.f=form(id,c.evo);return c;
@@ -1959,13 +1969,15 @@ function rewardSetup(ids,first){
   $('rw').className='rw closed'+(ids.length>1?' multi':'');
   $('rw-x').hidden=ids.length<2;$('rw-x').textContent='シール ×'+ids.length;
   $('rw-cards').innerHTML=cards.map(function(c,i){
-    return '<div class="rw-card" style="--k:'+i+'">'+(c.isNew?'<span class="new">NEW</span>':'')+stkHTML(c.f,c.id)+'<span class="rw-name"><b>'+esc(c.f.en)+'</b><small>'+esc(c.f.ja)+'</small></span></div>';
+    return '<div class="rw-card'+(c.evolve?' ready" role="button" aria-label="'+esc(c.f.en+'を しんかさせる'):'')+'" style="--k:'+i+'">'+(c.isNew?'<span class="new">NEW</span>':'')+(c.evolve?'<span class="rw-go">タップで しんか！</span>':'')+
+      stkHTML(c.f,c.id)+'<span class="rw-name"><b>'+esc(c.f.en)+'</b><small>'+esc(c.f.ja)+'</small></span></div>';
   }).join('');
-  var line=function(c){var k=STK_BY[c.id];return c.evolve?'「<b>'+esc(k.en)+'</b>」が「<b>'+esc(k.en2)+'</b>」に <i>しんか！</i>':'「<b>'+esc(c.f.en)+'</b>」'+(c.isNew?' <i>NEW</i>':'');};
+  var line=function(c){return '「<b>'+esc(c.f.en)+'</b>」'+(c.isNew?' <i>NEW</i>':'');};
   $('rw-reveal').className='rw-reveal';
   $('rw-reveal').innerHTML=(top!=='n'?'<p class="rw-rare '+top+'">'+(top==='r'?'★ レア！ ★':'★ スーパーレア！！ ★')+'</p>':'')+
-    (cards.length>1?'<p class="rw-got">シール '+cards.length+'まい ゲット！</p><p class="rw-names">'+cards.map(function(c){return '<span>'+line(c)+'</span>';}).join('')+'</p>'
-      :'<p class="rw-got">'+line(cards[0])+(cards[0].evolve?'':' を ゲット！')+'</p>')+
+    (cards.length>1?'<p class="rw-got">シール '+cards.length+'まい ゲット！</p><p class="rw-names">'+cards.map(function(c,i){return '<span id="rw-l'+i+'">'+line(c)+'</span>';}).join('')+'</p>'
+      :'<p class="rw-got" id="rw-l0">'+line(cards[0])+' を ゲット！</p>')+
+    (cards.some(function(c){return c.evolve;})?'<p class="rw-evo" id="rw-evo">しんか できるよ！ シールを タップしてね</p>':'')+
     '<p class="rw-st">シール '+(cards.length>1?first+'〜'+last:first)+'まいめ ・ ずかん '+Object.keys(cn).length+' / '+STK.length+'</p>'+
     (filled.length?'<p class="rw-full">'+filled.join('・')+'ページめが いっぱいに なった！</p>':'<p class="rw-st">このページが いっぱいまで あと '+(PAGE-(last%PAGE))+'まい</p>');
 }
@@ -1980,20 +1992,34 @@ function openChest(){
   later(900,function(){box.classList.add('gone');});
   later(430,function(){box.classList.add('out');speak([['en',cards.map(function(c){return c.evolve?STK_BY[c.id].en:c.f.en;}).join('. ')]]);});
   later(1050,function(){if(rw.top==='s'){sfx('srare');FX.rain(70);}else if(rw.top==='r'){sfx('rare');FX.rain(30);}});
-  cards.forEach(function(c,i){
-    if(!c.evolve)return;
-    var t0=Math.max(at,1500+i*200),k=STK_BY[c.id];
-    later(t0,function(){sfx('evoup');move(els[i].querySelector('.stk'),'charge');});
-    later(t0+1200,function(){
-      S.evo[c.id]=1;save();
-      var f=form(c.id,true),el=els[i],old=el.querySelector('.stk');
-      old.insertAdjacentHTML('afterend',stkHTML(f,c.id));old.parentNode.removeChild(old);
-      el.querySelector('.rw-name').innerHTML='<b>'+esc(f.en)+'</b><small>'+esc(f.ja)+'</small>';
-      var ns=el.querySelector('.stk');move(ns,'evo-pop');floatText(el,'しんか！');FX.burst(FX.at(ns),30,true);sfx('evodone');speak([['en',f.en]]);
-    });
-    at=t0+2300;
+  later(at,function(){
+    $('rw-reveal').classList.add('show');box.classList.add('done');
+    // しんか できる シールは ひかって まつ（タップすると しんか）
+    var ready=false;cards.forEach(function(c,i){if(c.evolve){ready=true;FX.burst(FX.at(els[i].querySelector('.stk')),14,false);}});
+    if(ready)later(150,function(){sfx('ready');});
   });
-  later(at,function(){$('rw-reveal').classList.add('show');box.classList.add('done');});
+}
+// 宝箱から出た しんか できる シールを タップ：その場で しんか（タップしないで ほかの画面へ行っても、ずかんで しんかできる）
+function rwEvolve(el){
+  if(!rw||!el||!el.classList.contains('ready'))return;
+  var els=$('rw-cards').children,i=[].indexOf.call(els,el),c=rw.cards[i],my=rwTok;
+  if(!c||!c.evolve)return;
+  unlock();
+  el.classList.remove('ready');el.classList.add('busy');el.removeAttribute('role');el.removeAttribute('aria-label');c.tapped=true;
+  var go=el.querySelector('.rw-go');if(go)go.parentNode.removeChild(go);
+  if(!rw.cards.some(function(x){return x.evolve&&!x.tapped;})){var h=$('rw-evo');if(h)h.parentNode.removeChild(h);}   // もう タップを まつ シールが ない
+  sfx('evoup');move(el.querySelector('.stk'),'charge');
+  setTimeout(function(){
+    if(my!==rwTok||$('result').hidden)return;
+    S.evo[c.id]=1;save();c.evolve=false;c.evo=true;
+    var k=STK_BY[c.id],f=form(c.id,true),old=el.querySelector('.stk');
+    old.insertAdjacentHTML('afterend',stkHTML(f,c.id));old.parentNode.removeChild(old);
+    el.querySelector('.rw-name').innerHTML='<b>'+esc(f.en)+'</b><small>'+esc(f.ja)+'</small>';
+    el.classList.remove('busy');
+    var ns=el.querySelector('.stk');move(ns,'evo-pop');floatText(el,'しんか！');FX.burst(FX.at(ns),30,true);sfx('evodone');speak([['en',f.en]]);
+    var ln=$('rw-l'+i);if(ln)ln.innerHTML='「<b>'+esc(k.en)+'</b>」が「<b>'+esc(k.en2)+'</b>」に <i>しんか！</i>';
+    if(!rw.cards.some(function(x){return x.evolve;})){var h=$('rw-evo');if(h)h.parentNode.removeChild(h);}
+  },1200);
 }
 function sig(q){return JSON.stringify([q.stage,q.opts,q.write]);}
 function startRound(game){
@@ -2124,7 +2150,10 @@ $('alb-home').addEventListener('click',goHome);
 $('chest').addEventListener('click',openChest);
 $('alb-zukan').addEventListener('click',function(e){var b=e.target.closest('.zk-b');if(b)zkTap(b);});
 $('alb-page').addEventListener('click',function(e){stkTap(e.target.closest('.stk'));});
-$('rw-cards').addEventListener('click',function(e){stkTap(e.target.closest('.stk'));});
+$('rw-cards').addEventListener('click',function(e){
+  var card=e.target.closest('.rw-card');if(!card||card.classList.contains('busy'))return;
+  if(card.classList.contains('ready'))rwEvolve(card);else stkTap(e.target.closest('.stk'));
+});
 
 /* ---- はじめる ---- */
 var hot=window.claude&&window.claude.hot;
@@ -2141,7 +2170,7 @@ try{
 
 <!-- GitHub Pages など、Claudeの外で開いたとき：新しい版へ自動で切りかえる -->
 <script>
-const APP_VER = '20261220-10356e';
+const APP_VER = '20261220-384509';
 const STANDALONE = !window.claude && window.top === window;
 (function(){
   'use strict';
