@@ -927,7 +927,7 @@ const store = {
 };
 /* Claudeの外（iPadのSafariなど）で ひらいたとき：この端末の中だけに保存する */
 const STANDALONE = !window.claude && window.top === window;
-const APP_VER = '20261217-32c79e';
+const APP_VER = '20261221-5df5b8';
 document.documentElement.dataset.ver = APP_VER;
 
 /* ===== データの整え（共有データはそのまま信用しない） ===== */
@@ -3382,6 +3382,24 @@ if (STANDALONE && /^https?:$/.test(location.protocol)) {
   setTimeout(updCheck, 10000);
   document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible') updCheck(); });
   window.addEventListener('pageshow', e => { if (e.persisted) updCheck(); });
+}
+
+/* ===== 利用記録（kiroku/ で送り先を設定した端末だけ。くわしくは kiroku/CLAUDE.md） ===== */
+window.KIROKU_HOOK = {
+  busy: () => counting.size > 0 || kidIds().some(k => { const s = P(k).view === 'run' && activeSession(k); return !!s && now() < s.deadline + 60000; }),
+  who: () => isDuo() ? kidIds().filter(k => P(k).view !== 'home').map(kidName) : [kidName('k1')],
+  skip: () => S.view !== 'main'
+};
+if (STANDALONE) {
+  try {
+    if (localStorage.getItem('kiroku:url')) {
+      const ks = document.createElement('script');
+      ks.src = '/yarukoto/kiroku/kiroku.js';
+      ks.async = true;
+      ks.dataset.app = 'yarukoto';
+      document.head.appendChild(ks);
+    }
+  } catch (e) {}
 }
 
 render();

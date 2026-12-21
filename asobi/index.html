@@ -1281,11 +1281,13 @@ try{
 
 <!-- GitHub Pages など、Claudeの外で開いたとき：新しい版へ自動で切りかえる -->
 <script>
-const APP_VER = '20261219-b792e6';
+const APP_VER = '20261221-5ff768';
 const STANDALONE = !window.claude && window.top === window;
 (function(){
   'use strict';
   if(!STANDALONE)return;
+  /* 利用記録（../kiroku/ で送り先を設定した端末だけ。くわしくは ../kiroku/CLAUDE.md） */
+  try{if(localStorage.getItem('kiroku:url')){var ks=document.createElement('script');ks.src='/yarukoto/kiroku/kiroku.js';ks.async=true;ks.setAttribute('data-app','asobi');document.head.appendChild(ks);}}catch(e){}
   var KEY='asobi.upd',UPD={want:null,checking:false,touched:false,last:Date.now()};
   var ver=document.getElementById('ver');
   if(ver){ver.hidden=false;ver.textContent='いまの版：'+APP_VER;}

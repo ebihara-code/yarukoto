@@ -2170,11 +2170,13 @@ try{
 
 <!-- GitHub Pages など、Claudeの外で開いたとき：新しい版へ自動で切りかえる -->
 <script>
-const APP_VER = '20261220-384509';
+const APP_VER = '20261221-d8feab';
 const STANDALONE = !window.claude && window.top === window;
 (function(){
   'use strict';
   if(!STANDALONE)return;
+  /* 利用記録（../kiroku/ で送り先を設定した端末だけ。くわしくは ../kiroku/CLAUDE.md） */
+  try{if(localStorage.getItem('kiroku:url')){var ks=document.createElement('script');ks.src='/yarukoto/kiroku/kiroku.js';ks.async=true;ks.setAttribute('data-app','eigo');document.head.appendChild(ks);}}catch(e){}
   var KEY='eigo.upd',UPD={want:null,checking:false,touched:false,last:Date.now()};
   var ver=document.getElementById('ver');
   if(ver){ver.hidden=false;ver.textContent='いまの版：'+APP_VER;}

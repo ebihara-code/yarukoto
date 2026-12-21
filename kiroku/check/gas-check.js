@@ -1,0 +1,256 @@
+// gas.js の点検（node kiroku/check/gas-check.js kiroku/gas.js）：setup・記録の書きこみ（同じ回の上書き、順番の入れかわり、まちがった知らせ）・まとめの数・グラフ・接続テスト
+'use strict';
+const { makeEnv } = require('./gasmock');
+const FILE = process.argv[2] || require('path').join(__dirname, '..', 'gas.js');
+let fails = 0, checks = 0;
+function ok(cond, msg) { checks++; if (!cond) { fails++; console.log('  NG: ' + msg); } }
+function eq(a, b, msg) { ok(JSON.stringify(a) === JSON.stringify(b), `${msg}: ${JSON.stringify(a)} != ${JSON.stringify(b)}`); }
+
+const JST = 9 * 3600000, MIN = 60000;
+const jst = (y, m, d, h, mi, s = 0) => Date.UTC(y, m - 1, d, h, mi, s) - JST;
+const post = (env, o) => JSON.parse(env.ctx.doPost({ postData: { contents: JSON.stringify(o) } }).text);
+const sid = n => 's' + ('abcdefghijkl' + n).slice(-12).replace(/[^a-z0-9]/g, 'x');
+const sumGrid = env => env.ss.getSheetByName('まとめ').grid(null, 8);
+const findRow = (grid, first) => grid.findIndex(r => r[0] === first);
+const show = grid => grid.map((r, i) => String(i + 1).padStart(2) + ' | ' + r.map(v => (v instanceof Date ? v.toISOString() : String(v))).join(' | ').replace(/( \| )+$/, '')).join('\n');
+
+/* ---------- 1. setup ---------- */
+console.log('1. setup');
+let env = makeEnv({ file: FILE, now: jst(2026, 12, 21, 19, 0) });
+env.ctx.setup();
+eq(env.ss.getSheets().map(s => s.getName()), ['まとめ', '記録', 'Claude用'], 'シートのならび');
+eq(env.ss.getSheets().map(s => s.isSheetHidden()), [false, false, true], 'Claude用 はかくす');
+eq(env.ss.active.getName(), 'まとめ', 'setup のあとは まとめ を開く');
+eq(env.ss.getSheetByName('Claude用').grid(1, 8)[0], ['開始', '終了', '利用秒', 'アプリ', 'だれ', '端末', '状態', '最終受信'], 'Claude用 の見出し');
+eq(env.triggers.map(t => [t.fn, t.n]), [['refreshSummary', 5]], 'トリガー');
+eq(env.ss.tz, 'Asia/Tokyo', 'タイムゾーン');
+const log = env.ss.getSheetByName('記録');
+eq(log.grid(1, 11)[0], ['日付', '開始', '終了', '利用時間（分）', 'アプリ', 'だれ', '端末', '状態', '最終受信', '記録ID', '通番'], '記録の見出し');
+eq([...log.hidden].sort(), [10, 11], 'かくした列');
+eq(log.frozen, 1, '見出しの固定');
+let g = sumGrid(env);
+eq(g[0][0], 'アプリの利用記録', 'まとめの題');
+eq(g[1][0], '最後に記録が届いた時刻：まだありません', 'まだ記録なし');
+eq(g[2][0], 'いま使っているアプリ：なし', '使用中なし');
+eq(g[5][0], 'きょう　12/21(月)', 'きょうの日付');
+const sumSh = env.ss.getSheetByName('まとめ');
+eq(sumSh.charts.length, 1, 'グラフが1つ');
+env.ctx.setup();   // 2回目
+eq(env.triggers.length, 1, '2回目のsetupでもトリガーは1つ');
+eq(sumSh.charts.length, 1, '2回目のsetupでもグラフは1つ');
+eq(log.protections.length + sumSh.protections.length, 2, '保護は1つずつ');
+ok(env.ss.toasts.length === 2, 'setupの知らせ');
+
+/* ---------- 2. 1回ぶんの記録（1分ごとの知らせ・順番の入れかわり・止めた知らせ） ---------- */
+console.log('2. 記録の書きこみ');
+const t0 = jst(2026, 12, 21, 19, 0, 0);
+env.now = t0 + 12000;
+const A = { v: 1, app: 'eigo', name: 'えいご あそび', sid: sid(1), start: t0, end: t0 + 10000, act: 10, who: '', dev: 'iPad', st: 'run', n: 1 };
+eq(post(env, A), { ok: true }, '1つめ');
+eq(log.getLastRow(), 2, '1行できる');
+g = sumGrid(env);
+ok(/^いま使っているアプリ：えいご あそび　19:00から$/.test(g[2][0]), 'いま使っている：' + g[2][0]);
+let r = findRow(g, 'えいご あそび');
+eq(g[r].slice(0, 5), ['えいご あそび', '1分未満', '1回', '19:00', '使用中'], 'きょうの行（使いはじめ）');
+env.now = t0 + 72000;
+eq(post(env, Object.assign({}, A, { end: t0 + 70000, act: 70, n: 2 })), { ok: true }, '2つめ');
+eq(log.getLastRow(), 2, '同じ回は同じ行');
+eq(post(env, Object.assign({}, A, { n: 1 })), { ok: true }, '古い知らせがあとで届く');
+let row = log.getRange(2, 1, 1, 11).getValues()[0];
+eq(Math.round(row[3] * 60), 70, '古い知らせで時間がもどらない');
+eq(row[7], '使用中', '古い知らせでも使用中のまま');
+eq(row[10], 2, '通番は大きいほう');
+eq(row[2].getTime(), t0 + 70000, '終わりの時刻は大きいほう');
+eq(row[0].getTime(), jst(2026, 12, 21, 0, 0), '日付は日本時間の0時');
+eq(post(env, Object.assign({}, A, { end: t0 + 70000, act: 70, n: 3, st: 'pause' })), { ok: true }, '止めた知らせ');
+row = log.getRange(2, 1, 1, 11).getValues()[0];
+eq(row[7], '', '止めたら使用中が消える');
+eq(post(env, Object.assign({}, A, { end: t0 + 70000, act: 70, n: 2, st: 'run' })), { ok: true }, '止めたあとに古い「使用中」が届く');
+row = log.getRange(2, 1, 1, 11).getValues()[0];
+eq(row[7], '', '古い「使用中」で もどらない');
+g = sumGrid(env);
+eq(g[2][0], 'いま使っているアプリ：なし', '止めたあと');
+r = findRow(g, 'えいご あそび');
+eq(g[r].slice(0, 5), ['えいご あそび', '1分', '1回', '19:00', '19:01'], 'きょうの行（止めたあと）');
+
+// 同じ回の続き（10分以内にまた使った）
+env.now = t0 + 9 * MIN;
+post(env, Object.assign({}, A, { end: t0 + 9 * MIN, act: 70 + 300, n: 5, st: 'run' }));
+row = log.getRange(2, 1, 1, 11).getValues()[0];
+eq([Math.round(row[3] * 60), row[7]], [370, '使用中'], '続きを使った');
+
+// チェックリストを2人で（だれ）
+env.now = jst(2026, 12, 21, 19, 30);
+const B = { v: 1, app: 'yarukoto', name: 'やることチェックリスト', sid: sid(2), start: jst(2026, 12, 21, 19, 10), end: jst(2026, 12, 21, 19, 25), act: 14 * 60 + 30, who: 'さく', dev: 'iPad', st: 'run', n: 4 };
+post(env, B);
+post(env, Object.assign({}, B, { who: 'あおい', n: 5, st: 'pause' }));
+row = log.getRange(3, 1, 1, 11).getValues()[0];
+eq(row[5], 'さく・あおい', 'だれ はまとめる');
+eq(log.getLastRow(), 3, '2つめの回は2行め');
+
+/* ---------- 3. まちがった知らせ ---------- */
+console.log('3. まちがった知らせ');
+const before = log.getLastRow();
+const bad = [
+  null, 'abc', {}, Object.assign({}, A, { sid: 'S1234567890' }), Object.assign({}, A, { sid: 's12' }),
+  Object.assign({}, A, { sid: sid(9), end: t0 - 1000 }), Object.assign({}, A, { sid: sid(9), start: env.now - 8 * 86400000, end: env.now - 8 * 86400000 + 1000 }),
+  Object.assign({}, A, { sid: sid(9), end: env.now + 2 * 3600000 }), Object.assign({}, A, { sid: sid(9), act: -5 }), Object.assign({}, A, { sid: sid(9), start: 'x' })
+];
+bad.forEach((b, i) => { const res = post(env, b); eq(res.ok, false, 'まちがい' + i); });
+eq(env.ctx.doPost({ postData: { contents: '{' } }).text.includes('"ok":false'), true, 'こわれたJSON');
+eq(env.ctx.doPost(undefined).text.includes('"ok":false'), true, 'e なし');
+eq(log.getLastRow(), before, 'まちがいでは行がふえない');
+// 式を入れようとしても、ただの文字になる。時間は回の長さまで
+env.now = jst(2026, 12, 21, 19, 40);
+post(env, { v: 1, app: 'x', name: '=HYPERLINK("http://e")', sid: sid(3), start: jst(2026, 12, 21, 19, 35), end: jst(2026, 12, 21, 19, 36), act: 99999, who: '+さく', dev: '@iPad', st: 'run', n: 1 });
+row = log.getRange(4, 1, 1, 11).getValues()[0];
+eq([row[4], row[5], row[6]], ['HYPERLINK("http://e")', 'さく', 'iPad'], '先頭の = + @ をとる');
+eq(Math.round(row[3] * 60), 120, '利用時間は 回の長さ＋60秒まで');
+
+/* ---------- 4. 接続テスト（JSONP） ---------- */
+console.log('4. 接続テスト');
+env.now = jst(2026, 12, 21, 19, 45);
+let out = env.ctx.doGet({ parameter: { a: 'test', dev: 'iPad', cb: 'kirokuCb1' } });
+eq(out.mime, 'JAVASCRIPT', 'JSONPの型');
+ok(/^kirokuCb1\(\{"ok":true,"sheet":"アプリの利用記録","at":"19:45"\}\);$/.test(out.text), 'JSONPの中身：' + out.text);
+g = sumGrid(env);
+eq(g[3][0], '接続テスト：12/21(月) 19:45 に「iPad」からつながりました', 'まとめに接続テスト');
+out = env.ctx.doGet({ parameter: { a: 'test', dev: 'iPad', cb: 'alert(1)//' } });
+eq(out.mime, 'JSON', 'あやしい cb は JSON で返す');
+out = env.ctx.doGet({ parameter: {} });
+eq([out.mime, JSON.parse(out.text).ok], ['JSON', true], 'ふつうに開いたとき');
+out = env.ctx.doGet(undefined);
+eq(JSON.parse(out.text).ok, true, 'e なしでも返す');
+
+/* ---------- 5. いくつもの日・日付のまたぎ・7日間 ---------- */
+console.log('5. 7日間');
+env = makeEnv({ file: FILE, now: jst(2026, 12, 15, 8, 0) });
+env.ctx.setup();
+const L = env.ss.getSheetByName('記録');
+const apps = [['yarukoto', 'やることチェックリスト'], ['asobi', 'かず・ことば・えいご あそび'], ['eigo', 'えいご あそび'], ['sansu8', 'さんすうけんてい 8きゅう']];
+const truth = {};   // 日ごと・アプリごとの分（べつに数える）
+let n = 100, rnd = 12345;
+const rand = () => (rnd = (rnd * 1103515245 + 12345) % 2147483648) / 2147483648;
+for (let day = 15; day <= 21; day++) {
+  for (let k = 0; k < 6; k++) {
+    const [app, name] = apps[Math.floor(rand() * 4)];
+    const start = jst(2026, 12, day, 7 + Math.floor(rand() * 14), Math.floor(rand() * 60));
+    const len = Math.floor(rand() * 40 * 60);
+    const act = Math.floor(len * (0.5 + rand() / 2));
+    env.now = start + len * 1000 + 5000;
+    if (env.now > jst(2026, 12, 21, 21, 0)) env.now = jst(2026, 12, 21, 21, 0);
+    post(env, { v: 1, app, name, sid: sid(n++), start, end: start + len * 1000, act, who: '', dev: 'iPad', st: 'pause', n: 1 });
+    const key = new Date(start + JST).toISOString().slice(0, 10);
+    truth[key] = truth[key] || {};
+    truth[key][name] = (truth[key][name] || 0) + act / 60;
+  }
+}
+// 日付をまたぐ回（12/20 23:58 → 12/21 0:04）は 12/20 に入る
+env.now = jst(2026, 12, 21, 21, 0);
+post(env, { v: 1, app: 'asobi', name: 'かず・ことば・えいご あそび', sid: sid(n++), start: jst(2026, 12, 20, 23, 58), end: jst(2026, 12, 21, 0, 4), act: 360, who: '', dev: 'iPad', st: 'pause', n: 1 });
+truth['2026-12-20']['かず・ことば・えいご あそび'] = (truth['2026-12-20']['かず・ことば・えいご あそび'] || 0) + 6;
+// 8日前の回は7日間に入らない
+post(env, { v: 1, app: 'eigo', name: 'えいご あそび', sid: sid(n++), start: jst(2026, 12, 14, 12, 0), end: jst(2026, 12, 14, 12, 30), act: 1800, who: '', dev: 'iPad', st: 'pause', n: 1 });
+g = sumGrid(env);
+const d0 = findRow(g, '日付');   // さいきんの記録の見出し
+const w0 = g.findIndex((row2, i) => i > d0 && row2[0] === '日付');   // 7日間の見出し
+eq(g[w0], ['日付', 'やることチェックリスト', 'かず・ことば・えいご あそび', 'えいご あそび', 'さんすうけんてい 8きゅう', '合計', '', ''], '7日間の見出し');
+for (let i = 0; i < 7; i++) {
+  const day = 15 + i, key = `2026-12-${day}`;
+  const want = apps.map(([, nm]) => Math.round((truth[key] || {})[nm] || 0));
+  eq(g[w0 + 1 + i].slice(1, 6), want.concat([want.reduce((a, b) => a + b, 0)]), `7日間 12/${day}`);
+}
+const tot = g[w0 + 8];
+eq(tot[0], '7日間の合計', '合計の行');
+eq(tot[5], g.slice(w0 + 1, w0 + 8).reduce((a, row2) => a + row2[5], 0), '7日間の合計の合計');
+// きょうの表
+const today = truth['2026-12-21'];
+const tr = findRow(g, 'アプリ');
+apps.forEach(([, nm], i) => {
+  const m = today[nm] || 0;
+  const want = m === 0 ? '―' : m < 1 ? '1分未満' : Math.round(m) < 60 ? Math.round(m) + '分' : Math.floor(Math.round(m) / 60) + '時間' + (Math.round(m) % 60 ? (Math.round(m) % 60) + '分' : '');
+  eq(g[tr + 1 + i][1], want, 'きょう ' + nm);
+});
+// さいきんの記録：新しい順に15行
+const rr = findRow(g, '日付');
+const recent = g.slice(rr + 1, rr + 16);
+ok(recent.every(row2 => row2[0] !== ''), 'さいきんの記録が15行');
+const starts = L.getRange(2, 2, L.getLastRow() - 1, 1).getValues().map(x => x[0].getTime()).sort((a, b) => b - a).slice(0, 15);
+eq(recent.map(row2 => row2[1]), starts.map(t => { const d = new Date(t + JST); return d.getUTCHours() + ':' + String(d.getUTCMinutes()).padStart(2, '0'); }), 'さいきんの記録の時刻');
+// グラフ
+const S = env.ss.getSheetByName('まとめ');
+eq(S.charts.length, 1, 'グラフは1つ');
+const spec = S.charts[0].spec;
+eq(spec.ranges, [{ r: w0 + 1, c: 1, h: 8, w: 5 }], 'グラフの範囲（見出し＋7日、日付＋4アプリ）');
+eq([spec.stacked, spec.headers, spec.colors.length, spec.legend], [true, 1, 4, 'BOTTOM'], 'グラフの形');
+ok(spec.pos.r > w0 + 9, 'グラフは表の下');
+// 書式：数のセルは '0'、文字のセルは '@'
+let fmtBad = 0;
+for (let i = 1; i <= g.length; i++) for (let j = 1; j <= 8; j++) {
+  const x = S.peek(i, j); if (!x) continue;
+  if (typeof x.v === 'number' && x.fmt !== '0') fmtBad++;
+  if (typeof x.v === 'string' && x.v !== '' && x.fmt !== '@') fmtBad++;
+}
+eq(fmtBad, 0, '書式');
+// 新しいアプリが出てきたら、表とグラフが広がる
+post(env, { v: 1, app: 'newapp', name: 'あたらしいアプリ', sid: sid(n++), start: jst(2026, 12, 21, 20, 0), end: jst(2026, 12, 21, 20, 10), act: 600, who: '', dev: 'iPad', st: 'pause', n: 1 });
+g = sumGrid(env);
+const w1 = g.findIndex((row2, i) => i > findRow(g, '日付') && row2[0] === '日付');
+eq(g[w1].slice(0, 7), ['日付', 'やることチェックリスト', 'かず・ことば・えいご あそび', 'えいご あそび', 'さんすうけんてい 8きゅう', 'あたらしいアプリ', '合計'], '新しいアプリの列');
+eq(S.charts.length, 1, 'グラフは作りなおして1つ');
+eq(S.charts[0].spec.ranges[0].w, 6, 'グラフも5アプリ');
+// おうちの人が足したグラフには触らない
+const own = { spec: { title: 'じぶんのグラフ' }, id: 1, getChartId() { return 1; } };
+S.charts.push(own);
+post(env, { v: 1, app: 'newapp2', name: 'もうひとつのアプリ', sid: sid(n++), start: jst(2026, 12, 21, 20, 12), end: jst(2026, 12, 21, 20, 15), act: 120, who: '', dev: 'iPad', st: 'pause', n: 1 });
+eq(S.charts.length, 2, '足したグラフはそのまま、こちらのグラフは1つ');
+ok(S.charts.includes(own) && S.charts.find(c => c !== own).spec.ranges[0].w === 7, 'こちらのグラフだけ作りなおす');
+env.ctx.setup();
+eq(S.charts.length, 2, 'setup をもう一度しても、足したグラフはそのまま');
+// 使用中の古い知らせ（3分より前）は「いま」に出ない
+env.now = jst(2026, 12, 21, 20, 30);
+post(env, { v: 1, app: 'eigo', name: 'えいご あそび', sid: sid(n++), start: jst(2026, 12, 21, 20, 20), end: jst(2026, 12, 21, 20, 29), act: 400, who: '', dev: 'iPad', st: 'run', n: 1 });
+eq(sumGrid(env)[2][0], 'いま使っているアプリ：えいご あそび　20:20から', 'いま使っている');
+env.now = jst(2026, 12, 21, 20, 34);
+env.ctx.refreshSummary();
+eq(sumGrid(env)[2][0], 'いま使っているアプリ：なし', '4分たてば いま使っていない');
+
+/* ---------- 5b. Claude用（Claude の確認表が読むシート） ---------- */
+console.log('5b. Claude用');
+{
+  const C = env.ss.getSheetByName('Claude用');
+  const cg = C.grid(null, 8);
+  const logRows = L.getRange(2, 1, L.getLastRow() - 1, 11).getValues();
+  const since = env.now - 62 * 86400000;
+  const want = logRows.filter(r => r[1].getTime() >= since).sort((a, b) => b[1].getTime() - a[1].getTime());
+  eq(cg.length - 1, want.length, 'Claude用 の行の数（62日以内）');
+  ok(cg.slice(1).every((r, i) => r[0] === want[i][1].getTime() && r[1] === want[i][2].getTime() && r[2] === Math.round(want[i][3] * 60) && r[3] === want[i][4]), 'Claude用 は新しい順で、時刻はミリ秒・時間は秒');
+  ok(cg.slice(1).every(r => typeof r[7] === 'number' && r[7] > 1.7e12), '最終受信もミリ秒');
+  let fb = 0;
+  for (let i = 1; i <= cg.length; i++) for (let j = 1; j <= 8; j++) { const x = C.peek(i, j); if (!x) continue; if (typeof x.v === 'number' && x.fmt !== '0') fb++; if (typeof x.v === 'string' && x.v !== '' && x.fmt !== '@') fb++; }
+  eq(fb, 0, 'Claude用 の書式');
+  ok(!cg.slice(1).some(r => r[0] < since), '8日前より古い回も62日以内なら入る／62日より前は入らない');
+}
+
+/* ---------- 6. 5分ごとのまとめ（変わらないときは書かない） ---------- */
+console.log('6. 5分ごと');
+let writes = 0;
+const orig = S.getRange.bind(S);
+S.getRange = function () { writes++; return orig.apply(null, arguments); };
+env.now = jst(2026, 12, 21, 20, 40);
+env.ctx.refreshSummary();
+eq(writes, 0, '同じ日で使用中がないときは書かない');
+env.now = jst(2026, 12, 22, 0, 1);
+env.ctx.refreshSummary();
+ok(writes > 0, '日付が変わったら書く');
+g = sumGrid(env);
+eq(g[5][0], 'きょう　12/22(火)', '日付が変わった');
+ok(!env.isLocked(), 'ロックは外れている');
+
+/* ---------- 7. 自動で数に変わる書き方をしていないか ---------- */
+console.log('7. 自動変換の見はり');
+eq(env.warnings, [], '数・時刻に変わるおそれのある文字');
+
+if (process.argv.includes('--show')) console.log('\n--- まとめ（最後のようす） ---\n' + show(sumGrid(env)));
+console.log(fails ? `\n${checks} checks, ${fails} NG` : `ALL OK  (${checks} checks)`);
+process.exit(fails ? 1 : 0);

@@ -36,6 +36,14 @@ iPadOS 18 のiPadではClaudeのアーティファクトが開けないため、
 
 - localStorage のキーの名前やデータの形を変えると、それまでの記録が読めなくなる。変えるときは、古い形を読みこんで移す処理を入れる。
 - `STANDALONE`（Claudeの外で開いたとき）の分岐と、新しい版への自動切りかえの部分は消さない。
+- 最後の `render();` の前にある「利用記録（」の部分（`window.KIROKU_HOOK` と kiroku.js の読みこみ）は消さない。`busy`（リストを進めているあいだ）・`who`（だれ）・`skip`（設定画面）は、`counting`・`P(k).view`・`activeSession`・`kidName`・`S.view` を使っているので、これらの名前や意味を変えるときは一緒に直す。
+
+## kiroku フォルダ（利用記録）
+
+`kiroku/` には、アプリを使った日時と時間をGoogleスプレッドシートに送るしくみと、その設定のページが入っている：https://ebihara-code.github.io/yarukoto/kiroku/
+
+- チェックリスト・asobi・eigo・sansu8（別のリポジトリ）が、設定した端末でだけ `kiroku/kiroku.js` を読みこむ。直すときは `kiroku/CLAUDE.md` を見る。
+- 送り先のURLは端末の localStorage（`kiroku:` のキー）にだけ入れ、リポジトリには書かない。
 
 ## asobi フォルダ（別のアプリ）
 
