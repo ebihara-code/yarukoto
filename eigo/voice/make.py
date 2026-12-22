@@ -5,7 +5,7 @@
   python3 eigo/voice/make.py --check    … 足りない文を書き出すだけ
   python3 eigo/voice/make.py --redo '文' … その文の声を作りなおす（いくつでも並べられる）
 
-日本語：VOICEVOX:四国めたん（ノーマル）。英語：Kokoro-82M の af_heart（Apache-2.0）。VOICEVOX は日本語専用で、英語はカタカナ読みになるため、英語だけ別の声にしている。
+日本語：VOICEVOX Nemo の「男性3」（ソフトの中の名前は 男声3）。英語：Kokoro-82M の am_fenrir（男の人の声、Apache-2.0）。VOICEVOX は日本語専用で、英語はカタカナ読みになるため、英語だけ、男性3に近い別の声にしている。
 いるもの：Python 3.10〜3.12、node、ffmpeg、pip の kokoro==0.9.4 misaki[en]==0.9.4 sherpa-onnx scipy、
   spaCy の en_core_web_sm（GitHub の explosion/spacy-models）。声のもとになるファイルは、はじめに動かすとき GitHub から KOE_DIR に入る。
   日本語の文を足す・作りなおすときだけ、VOICEVOX（japanese() を見る）と pip の pyopenjtalk もいる。"""
@@ -23,27 +23,27 @@ ORDER = ['common', 'ja', 'abc', 'word', 'num', 'math', 'talk', 'phrase', 'sticke
 FILES = {
     'kokoro-v1_0.pth': 'https://github.com/remsky/Kokoro-FastAPI/releases/download/v0.1.4/kokoro-v1_0.pth',
     'config.json': 'https://github.com/remsky/Kokoro-FastAPI/releases/download/v0.1.4/config.json',
-    'af_heart.pt': 'https://raw.githubusercontent.com/remsky/Kokoro-FastAPI/master/api/src/voices/v1_0/af_heart.pt',
+    'am_fenrir.pt': 'https://raw.githubusercontent.com/remsky/Kokoro-FastAPI/master/api/src/voices/v1_0/am_fenrir.pt',
 }
 ASR = 'sherpa-onnx-nemo-parakeet-tdt-0.6b-v2-int8'
 ASR_URL = f'https://github.com/k2-fsa/sherpa-onnx/releases/download/asr-models/{ASR}.tar.bz2'
 
 # 声の作りかた（種類 → 前置きのことばと速さ。聞きとりの点検に通るまで、上から順にためす）
 MAKE = {
-    'word': [('Listen.', .75), ('Listen.', .8), ('The word is:', .75), ('Look.', .75), ('Listen.', .7), ('Repeat after me.', .75)],
-    'letter': [('Listen.', .7), ('Listen.', .75), ('Listen.', .8)],
-    'seq': [('Listen.', .64), ('Listen.', .68), ('Look.', .64), ('Okay.', .66)],
-    'spell': [('Listen.', .66), ('Listen.', .7), ('Look.', .66), ('Okay.', .68)],
-    'sent': [('Listen.', .66), ('Listen.', .7), ('Look.', .66), ('Okay.', .68)],
-    'praise': [('Wow!', .85), ('Yes!', .85), ('Listen!', .85)],
-    'math': [('', .7), ('', .74), ('', .66), ('', .78)],
+    'word': [('Listen.', .72), ('Listen.', .77), ('The word is:', .72), ('Look.', .72), ('Repeat after me.', .74), ('Next word.', .74), ('Listen.', .67)],
+    'letter': [('Listen.', .56), ('Look.', .56), ('The letter is:', .56), ('Repeat after me.', .56), ('Listen.', .62)],
+    'seq': [('Listen.', .62), ('Listen.', .66), ('Look.', .62), ('Okay.', .64)],
+    'spell': [('Listen.', .64), ('Listen.', .68), ('Look.', .64), ('Okay.', .66)],
+    'sent': [('Listen.', .64), ('Listen.', .68), ('Look.', .64), ('Okay.', .66)],
+    'praise': [('Yes!', .82), ('Wow!', .82), ('Hooray!', .82), ('Listen!', .82)],
+    'math': [('', .68), ('', .72), ('', .64), ('', .6)],
 }
-# この声は短い「イ」「エ」が低めで、six が sex、pen が pan に聞こえやすい。発音記号を右のほうへ WEIGHT だけ寄せて読ませる
-NEAR = {'sˈɪks': 'sˈiks', 'ʧˈɪk': 'ʧˈik', 'pˈɛn': 'pˈɪn', 'tˈɛn': 'tˈɪn', 'tˈɛnt': 'tˈɪnt'}; WEIGHT = .4
+# この声は短い「イ」「エ」が低めで、six が sex、ten が tan に聞こえやすい。発音記号を右のほうへ WEIGHT だけ寄せて読ませる
+NEAR = {'sˈɪks': 'sˈiks', 'ʧˈɪk': 'ʧˈik', 'pˈɛn': 'pˈɪn', 'tˈɛn': 'tˈɪn'}; WEIGHT = .4
 
 # 日本語：文 → VOICEVOX のかな記法（「'」の前の音のあとで声が下がる。「/」はアクセントのまとまりの切れめ、「、」は間、「？」は語尾を上げる）
-VVM, STYLE, JA_SPEED = '0.vvm', 2, .86      # 四国めたん「ノーマル」。子ども向けに少しゆっくり（1秒に6〜7音）
-TUNE = {'エオ': (.12, -.23)}                # 高さの直し（アクセントのまとまり → 音ごとに足す数）。「絵を」の「を」が高くなってしまうため
+VVM, STYLE, JA_SPEED = 'n0.vvm', 10002, .86 # VOICEVOX Nemo の男性3（男声3）。子ども向けに少しゆっくり（1秒に6〜7音）
+TUNE = {'エオ': (.08, -.17)}                # 高さの直し（アクセントのまとまり → 音ごとに足す数）。「絵を」の「を」が下がらないため
 JA = {
     'はてなに入る文字は、どれ？': "ハテナニハ'イル/モ'ジワ、ド'レ？",
     '読んで、絵を選ぼう': "ヨ'ンデ、エ'オ/エラボ'オ",
@@ -59,6 +59,16 @@ def tidy(a, sr=SR, pre=.012, post=.06):
     e = env(a, sr=sr); r = np.where(e > e.max() * 10 ** (-52 / 20))[0]
     b = a[max(0, r[0] - int(pre * sr)):min(len(a), r[-1] + int(post * sr))].copy()
     f, g = int(.005 * sr), int(.03 * sr); b[:f] *= np.linspace(0, 1, f); b[-g:] *= np.linspace(1, 0, g) ** .7
+    return b
+
+VOICED = 'ɑæɛəiɪɔoʊuʌAIOWYᵊnmŋlɹɚɜ'      # 声が出たまま終わる音（母音・鼻音・l・r）
+def soft_end(a, sr=SR):
+    """声が出たまま終わることばの、声のあとに残る息の音を、なめらかに消す（この英語の声は息の音が強めで、moon が moon's に聞こえることがある）"""
+    from scipy.signal import butter, sosfiltfilt
+    n = int(.01 * sr); k = len(a) // n; size = lambda x: np.sqrt((x[:k * n].reshape(k, n) ** 2).mean(1) + 1e-14)
+    low, high = (size(sosfiltfilt(butter(4, f, t, fs=sr, output='sos'), a)) for f, t in ((900, 'lowpass'), (2500, 'highpass'))); e = size(a)
+    i = (int(np.where((low > 1.5 * high) & (e > e.max() * 10 ** (-32 / 20)))[0][-1]) + 1) * n      # 低い音のほうが強い所＝声が出ている所の終わり
+    b = a[:min(len(a), i + int(.06 * sr))].copy(); g = len(b) - max(0, i - int(.01 * sr)); b[-g:] *= np.cos(np.linspace(0, np.pi / 2, g)) ** 2
     return b
 
 def loud(a, sr):
@@ -125,7 +135,7 @@ class English:
         import torch, warnings; from kokoro import KModel; from misaki import en, espeak
         warnings.filterwarnings('ignore'); f = {k: fetch(k, u) for k, u in FILES.items()}; s.torch = torch
         s.m = KModel(repo_id='hexgrad/Kokoro-82M', config=f['config.json'], model=f['kokoro-v1_0.pth']).eval()
-        s.v = torch.load(f['af_heart.pt'], weights_only=True); s.g = en.G2P(trf=False, british=False, fallback=espeak.EspeakFallback(british=False), unk='')
+        s.v = torch.load(f['am_fenrir.pt'], weights_only=True); s.g = en.G2P(trf=False, british=False, fallback=espeak.EspeakFallback(british=False), unk='')
         s.name = {c: s.g(f'the letter {c}.')[0].split()[-1].rstrip('.') for c in 'ABCDEFGHIJKLMNOPQRSTUVWXYZ'}   # A は「エイ」、文字の名前で読む
     def phon(s, t, kind):
         """文 → 発音記号"""
@@ -134,6 +144,7 @@ class English:
             a, b = t.split('. '); return ', '.join(s.name[c] for c in a.split(', ')) + '. ' + s.g(b)[0] + '.'
         p = s.g(t)[0]
         if 'ninet' in t: p = p.replace('nˈIndi', 'nˈInti').replace('nˌIndi', 'nˌInti')   # ninety の t をはっきり
+        p = p.replace('kˈɪtn', 'kˈɪtᵊn')                                                  # kitten が kit and に聞こえないように
         return p if p[-1] in '.?!' else p + '.'
     def run(s, ph, speed, comma=(0, 0)):
         """発音記号 → 音と、各記号のはじまり（記号 i は c[i+1]）。comma：「,」とそのあとの空白を、少なくともこの長さにする（1＝25ミリ秒）。
@@ -159,11 +170,12 @@ class English:
             b, e, w = int(c[i + 1]), int(c[min(i + 3, len(c) - 1)]), int(.03 * SR); return b + int(np.argmin(env(a, .03)[b:max(e, b + w)]))
         return tidy(a[quiet(len(pre) - 1):quiet(len(pre) + len(mid)) if post else len(a)])
     def say(s, t, kind, pre, speed):
-        if kind != 'math': return s.between(s.g(pre)[0], s.phon(t, kind), '', speed)
         w = t.split(' '); num = lambda x: s.phon(x, 'word').rstrip('.')
-        if w[1] == '…': return s.between('lˈɪsən.', num(w[0]) + ',', 'plˈʌs fˈIv.', speed, (6, 3))                 # three, plus five.
-        if w[0] == 'is': return s.between('lˈɪsən. ˈAt, plˈʌs θɹˈi,', 'ɪz ' + num(w[1]) + '.', '', speed, (6, 3))   # eight, plus three, is …
-        return s.between('lˈɪsən. nˈIn,', num(w[0]) + ' ' + num(w[1]) + ',', 'ɪz tˈɛn.', speed, (6, 3))              # nine, plus …, is ten.
+        if kind != 'math': end = s.phon(t, kind); a = s.between(s.g(pre)[0], end, '', speed)
+        elif w[1] == '…': end = num(w[0]); a = s.between('lˈɪsən.', end + ',', 'plˈʌs fˈIv.', speed, (6, 3))                      # three, plus five.
+        elif w[0] == 'is': end = num(w[1]); a = s.between('lˈɪsən. ˈAt, plˈʌs θɹˈi,', 'ɪz ' + end + '.', '', speed, (6, 3))      # eight, plus three, is …
+        else: end = num(w[1]); a = s.between('lˈɪsən. nˈIn,', num(w[0]) + ' ' + end + ',', 'ɪz tˈɛn.', speed, (6, 3))            # nine, plus …, is ten.
+        return soft_end(a) if end.rstrip('.?!')[-1] in VOICED else a
 
 
 # ---------- 聞きとりの点検（音声認識で、文のとおりに聞こえるか） ----------
@@ -195,7 +207,7 @@ class Ear:
 
 # ---------- 日本語の声 ----------
 def japanese(t):
-    """VOICEVOX の四国めたん。用意は sansu8 の video-src/koe.py の先頭にある3つと同じで、声のファイルだけ 0.vvm にする（置き場所は環境変数 KOE_VV）"""
+    """VOICEVOX Nemo の男性3（男声3）。用意は sansu8 の video-src/koe.py の先頭にある3つと同じで、声のファイルは n0.vvm を使う（置き場所は環境変数 KOE_VV）"""
     import io, wave, pyopenjtalk; from voicevox_core.blocking import Onnxruntime, OpenJtalk, Synthesizer, VoiceModelFile
     vv = os.environ.get('KOE_VV', '/home/claude/vv'); d = pyopenjtalk.OPEN_JTALK_DICT_DIR
     syn = Synthesizer(Onnxruntime.load_once(filename=vv + '/ort/voicevox_onnxruntime-linux-x64-1.17.3/lib/libvoicevox_onnxruntime.so.1.17.3'), OpenJtalk(d.decode() if isinstance(d, bytes) else str(d)))
