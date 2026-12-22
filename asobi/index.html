@@ -125,6 +125,8 @@ button:focus-visible{outline:4px solid var(--blue);outline-offset:3px}
 .grown{flex:none;display:flex;flex-wrap:wrap;align-items:center;gap:8px 10px;font-size:14px}
 .grown h2{margin:0;font-size:14px;flex-basis:100%}
 .grown p{margin:0;flex-basis:100%;font-size:13px;line-height:1.5}
+.grown .credit{font-size:12px;opacity:.75}
+.grown .credit a{color:inherit}
 .seg{display:flex;overflow:hidden;background:var(--paper);border:2.5px solid var(--ink);border-radius:999px}
 .seg button{min-height:44px;padding:8px 13px;background:transparent;border:0;font-size:14px;white-space:nowrap}
 .seg button[aria-pressed="true"],.pill[aria-pressed="true"]{background:var(--ink);color:#fff}
@@ -225,6 +227,7 @@ button:focus-visible{outline:4px solid var(--blue);outline-offset:3px}
     <button id="reset" class="pill">シールを さいしょから</button>
     <p>こたえの絵をタップします。まちがえても、正解するまで選びなおせます。ことば・えいごは問題を声で読み上げます。ひよこの吹き出しを押すと、もういちど聞けます。</p>
     <p>おわるとシールが1まい（チャレンジは2まい）もらえます。シールは30種類で、レア（金色）はおよそ6回に1回、スーパーレア（にじ色）はおよそ30回に1回出ます。同じシールが3まい集まると、ずかんで「しんか」できます。</p>
+    <p class="credit">声は、前もって作った合成音声です（通信できないときは、端末の声で読みます）。日本語の声：東北大学 伊藤・能勢研究室が公開している「HTS voice tohoku-f01」（© 2015 Intelligent Communication Network (Ito-Nose) Laboratory, Tohoku University）を <a href="https://creativecommons.org/licenses/by/4.0/deed.ja" target="_blank" rel="noopener">CC BY 4.0</a> の条件で使い、問題文に合わせて合成し、速さと高さを調整しています（<a href="https://github.com/icn-lab/htsvoice-tohoku-f01" target="_blank" rel="noopener">声の配布ページ</a>）。英語の声：Kokoro-82M（Apache License 2.0）</p>
     <p id="ver" hidden></p>
   </div>
 </section>
@@ -587,6 +590,7 @@ var NUMEN=['one','two','three','four','five','six','seven','eight','nine','ten']
 var COLEN={red:'あか',blue:'あお',yellow:'きいろ',green:'みどり',orange:'オレンジ',purple:'むらさき',pink:'ピンク',black:'くろ',white:'しろ',brown:'ちゃいろ'};
 var COLG={red:'warm',orange:'warm',pink:'warm',brown:'warm',blue:'cool',purple:'cool'};
 var SHEN={circle:['circle','まる'],triangle:['triangle','さんかく'],square:['square','しかく'],star:['star','ほし'],heart:['heart','ハート'],rect:['rectangle','ながしかく'],diamond:['diamond','ひしがた'],oval:['oval','だえん']};
+var SIZEN=['big','small','long','short','the biggest','the smallest','the longest','the shortest'];
 var LETTERS='ABCDEFGHIJKLMNOPQRSTUVWXYZ'.split('');
 var LOOK={O:'o',Q:'o',C:'o',G:'o',D:'o',E:'e',F:'e',M:'m',W:'m',N:'m',H:'m',P:'p',R:'p',B:'p',I:'i',L:'i',T:'i',J:'i',U:'u',V:'u',Y:'u',K:'k',X:'k',S:'s',Z:'s',A:'a'};
 var SOUND={B:'ee',C:'ee',D:'ee',E:'ee',G:'ee',P:'ee',T:'ee',V:'ee',Z:'ee',F:'eh',L:'eh',M:'eh',N:'eh',S:'eh',X:'eh',A:'ay',H:'ay',J:'ay',K:'ay',I:'ai',Y:'ai',Q:'yu',U:'yu',W:'yu',O:'o',R:'r'};
@@ -642,8 +646,6 @@ function names(x){return [x.w].concat(ALT[x.e]||[]);}
 // その絵が「ch」から始まる名前で呼ばれそうか
 function startsLike(x,ch){return names(x).some(function(n){return base(n.charAt(0))===base(ch);});}
 function wopt(x){return {k:'emoji',e:x.e,z:.8,w:x.w,i:x.i};}
-// ことばを単独で読むとき（「〜は」などが続かないとき）の書き方。漢字1文字は読みがゆれやすいので、ひらがなにする
-function solo(x){return (x.sp.length===1&&x.sp!==x.kv)?x.w:x.sp;}
 var SELF=W.filter(function(x){return x.s;});
 // しりとりの組（まえのことば → つぎのことば）
 var SHIRI=[];
@@ -653,25 +655,70 @@ SELF.forEach(function(p){
   if(as.length)SHIRI.push({p:p,ch:ch,as:as});
 });
 
+/* ================= 読み上げる文 ================= */
+// 画面で読み上げる文は、すべてここで作る。1つの文＝['ja'|'en', 文]。どの文にも voice/ に録音がある。
+// ことばや文を足したり変えたりしたら、録音も作り直す（voice/README.md）。録音がない文は check.js が見つける。
+var PRAISE=['正解！','すごい！','やったね！','ピンポーン！','じょうず！'].map(ja),PRAISE_EN=['Good job!','Great!','Yes!','Well done!'].map(en);
+function ja(t){return ['ja',t];}
+function en(t){return ['en',t];}
+// 単独で読むとき（「〜は」などが続かないとき）の書き方。漢字1文字は端末の声だと読みがゆれやすいので、ひらがなにする
+function solo(x){var w=x.w||x.name;return (x.sp.length===1&&x.sp!==kata(w))?w:x.sp;}
+var SAY={
+  num:function(n){return [ja(n+'！')];},
+  name:function(x){return [ja(solo(x)+'！')];},                              // ことば・シールの名前
+  which:function(x){return [ja(x.sp+'は、どれ？')];},
+  kana:function(ch){return [ja('「'+kata(ch)+'」から始まるのは、どれ？')];},
+  shiri:function(p){return [ja('しりとり。'),ja(p.sp+'の次は、どれ？')];},
+  opp:function(o){return [ja(o.v+'の反対は、どれ？')];},
+  oppw:function(o){return [ja((o.w==='あめ'?o.v:o.w)+'！')];},                // 雨は、飴（あめ！）と発音がちがうので漢字で分ける
+  cat:function(c){return [ja(CATJ[c][1]+'の仲間は、どれ？')];},
+  mora:function(x){return [ja(x.sp+'は、いくつの音？')];},
+  moras:function(x){return x.kv.split('').map(function(c){return ja(c+'、');}).concat([ja(x.w.length+'つ！')]);},   // イ、ヌ、2つ！
+  story:function(pos){return [ja(pos==='end'?'次は、どれかな？':pos==='top'?'はじめは、どれかな？':'間に入るのは、どれかな？')];},
+  act:function(a){return [ja(a.v+'のは、どれ？')];},
+  sticker:function(f){return SAY.name(f).concat([en(f.en)]);},               // ずかんで タップしたとき
+  evolved:function(f){return [ja('進化！')].concat(SAY.sticker(f));},
+  // さいごまで できたとき。fs＝もらったシール（1まいか2まい）
+  finish:function(fs){return [ja('よくできました！')].concat(fs.map(function(f,i){return ja(f.sp+(i<fs.length-1?'と、':'のシールだよ！'));}));}
+};
+// 読み上げることがある文の一覧（録音づくりと点検に使う）
+function allLines(){
+  var out=[],seen={},i;
+  function add(ls){ls.forEach(function(l){var k=l[0]+':'+l[1];if(!seen[k]){seen[k]=1;out.push(l);}});}
+  Object.keys(SPOKEN).forEach(function(k){add([ja(SPOKEN[k])]);});
+  add(PRAISE);add(PRAISE_EN);for(i=1;i<=10;i++)add(SAY.num(i));
+  W.forEach(function(x){add(SAY.which(x));add(SAY.name(x));add([en(x.en)]);});
+  SELF.forEach(function(x){if(kanaStart(x))add(SAY.kana(x.w.charAt(0)));if(plain(x.w)&&x.w.length<=5){add(SAY.mora(x));add(SAY.moras(x));}});
+  SHIRI.forEach(function(r){add(SAY.shiri(r.p));});
+  OPP.forEach(function(p){[p.a,p.b].forEach(function(o){add(SAY.opp(o));add(SAY.oppw(o));});});
+  Object.keys(CATJ).forEach(function(c){add(SAY.cat(c));});
+  ['end','top','mid'].forEach(function(k){add(SAY.story(k));});
+  ACTS.forEach(function(a){add(SAY.act(a));add([en(a.en)]);});
+  Object.keys(COLEN).concat(NUMEN,Object.keys(SHEN).map(function(k){return SHEN[k][0];}),SIZEN,LETTERS).forEach(function(t){add([en(t)]);});
+  STK.forEach(function(c){[c,c.evo].forEach(function(f){add(SAY.evolved(f));add(SAY.finish([f]));add(SAY.finish([f,f]));});});
+  return out;
+}
+function kanaStart(x){return firstSimple(x.w)&&x.w.charAt(0)!=='お';}         // 「はじめの おと」に出すことば（「お」は「を」と まぎらわしいので出さない）
+
 /* ================= もんだい ================= */
-function wordQ(lv,en){
+function wordQ(lv,isEn){
   var k=lv===3?4:3,set;
   if(lv===1)set=distinctSample(W,3,[fDomain,fConf,fEc]);
   else{var d=R.pick(['living','eat','ride','misc']);set=distinctSample(W.filter(function(x){return x.d===d;}),k,[fConf,fEc]);}
   if(!set)return null;
   var t=R.int(0,k-1),x=set[t];
-  return en?{type:'eword',en:true,say:[['en',x.en]],cap:x.en+'（'+x.w+'）は どれ？',after:x.en,layout:k===4?'grid':'row',tid:x.i,
+  return isEn?{type:'eword',en:true,say:[en(x.en)],cap:x.en+'（'+x.w+'）は どれ？',after:[en(x.en)],layout:k===4?'grid':'row',tid:x.i,
       stage:{k:'say',t:x.en,sub:x.w,en:true},opts:set.map(wopt),ans:t}
-    :{type:'kword',say:[['ja',x.sp+'は、どれ？']],cap:'「'+x.w+'」は どれ？',after:solo(x)+'！',layout:k===4?'grid':'row',tid:x.i,
+    :{type:'kword',say:SAY.which(x),cap:'「'+x.w+'」は どれ？',after:SAY.name(x),layout:k===4?'grid':'row',tid:x.i,
       stage:{k:'say',t:x.w},opts:set.map(wopt),ans:t};
 }
-function actQ(lv,en){
+function actQ(lv,isEn){
   var k=lv===3?4:3,pool=ACTS.filter(function(a){return (a.lv||1)<=lv;});
   var set=distinctSample(pool,k,[function(a){return a.g||a.e;}]);if(!set)return null;
   var t=R.int(0,k-1),a=set[t],opts=set.map(function(x){return {k:'emoji',e:x.e,z:.8};});
-  return en?{type:'eact',en:true,say:[['en',a.en]],cap:a.en+'（'+a.w+'）は どれ？',after:a.en,layout:k===4?'grid':'row',
+  return isEn?{type:'eact',en:true,say:[en(a.en)],cap:a.en+'（'+a.w+'）は どれ？',after:[en(a.en)],layout:k===4?'grid':'row',
       stage:{k:'say',t:a.en,sub:a.w,en:true},opts:opts,ans:t}
-    :{type:'kact',say:[['ja',a.v+'のは、どれ？']],cap:a.w+'のは どれ？',layout:k===4?'grid':'row',
+    :{type:'kact',say:SAY.act(a),cap:a.w+'のは どれ？',layout:k===4?'grid':'row',
       stage:{k:'say',t:a.w},opts:opts,ans:t};
 }
 
@@ -789,12 +836,12 @@ var GEN={
   // はじめの おと
   ksound:function(lv){
     var k=lv===3?4:3;
-    var t=R.pick(SELF.filter(function(x){return firstSimple(x.w)&&x.w.charAt(0)!=='お';})),ch=t.w.charAt(0);
+    var t=R.pick(SELF.filter(kanaStart)),ch=t.w.charAt(0);
     // はずれ：べつの呼び名もふくめて、その音から始まらない絵だけ
     var ds=distinctSample(SELF.filter(function(x){return !startsLike(x,ch);}),k-1,[function(x){return base(x.w.charAt(0));},fConf]);
     if(!ds)return null;
     var list=R.shuffle([t].concat(ds));
-    return {type:'ksound',say:[['ja','「'+kata(ch)+'」から始まるのは、どれ？']],cap:'「'+ch+'」から はじまるのは どれ？',after:solo(t)+'！',
+    return {type:'ksound',say:SAY.kana(ch),cap:'「'+ch+'」から はじまるのは どれ？',after:SAY.name(t),
       sound:ch,layout:k===4?'grid':'row',stage:{k:'say',t:ch,quote:true},opts:list.map(wopt),ans:list.indexOf(t)};
   },
   // しりとり
@@ -803,7 +850,7 @@ var GEN={
     var ds=distinctSample(SELF.filter(function(x){return x!==p&&x!==a&&!startsLike(x,ch);}),k-1,[fConf]);
     if(!ds)return null;
     var list=R.shuffle([a].concat(ds));
-    return {type:'kshiri',say:[['ja','しりとり。'+p.sp+'の次は、どれ？']],cap:'しりとり：「'+p.w+'」の つぎは どれ？',after:solo(p)+'、'+solo(a)+'！',
+    return {type:'kshiri',say:SAY.shiri(p),cap:'しりとり：「'+p.w+'」の つぎは どれ？',after:SAY.name(p).concat(SAY.name(a)),
       pw:p.w,layout:k===4?'grid':'row',stage:{k:'chain',e:p.e,w:p.w},opts:list.map(wopt),ans:list.indexOf(a)};
   },
   // はんたい ことば
@@ -814,7 +861,7 @@ var GEN={
     if(!others)return null;
     var opts=[copy(B.o)].concat(others.map(function(p){return copy(R.pick([p.a,p.b]).o);}));
     var order=R.shuffle(opts.map(function(_,i){return i;}));
-    return {type:'kopp',say:[['ja',A.v+'の反対は、どれ？']],cap:'「'+A.w+'」の はんたいは どれ？',after:A.w+'、'+B.w+'！',
+    return {type:'kopp',say:SAY.opp(A),cap:'「'+A.w+'」の はんたいは どれ？',after:SAY.oppw(A).concat(SAY.oppw(B)),
       from:A.w,to:B.w,layout:k===4?'grid':'row',stage:{k:'opp',o:copy(A.o),w:A.w},
       opts:order.map(function(i){return opts[i];}),ans:order.indexOf(0)};
   },
@@ -827,7 +874,7 @@ var GEN={
     var out=W.filter(function(x){return x.d!==DOM[c]||(lv===3&&(c==='bird'||c==='bug')&&x.c==='animal');});
     var ds=distinctSample(out,k-1,lv===1?[fConf,fDomain]:[fConf]);if(!ds)return null;
     var list=R.shuffle([mem[0]].concat(ds));
-    return {type:'kcat',say:[['ja',CATJ[c][1]+'の仲間は、どれ？']],cap:CATJ[c][0]+'の なかまは どれ？',after:solo(mem[0])+'！',
+    return {type:'kcat',say:SAY.cat(c),cap:CATJ[c][0]+'の なかまは どれ？',after:SAY.name(mem[0]),
       cat:c,layout:k===4?'grid':'row',stage:{k:'cat',label:CATJ[c][0],ex:lv===3?[]:[mem[1].e,mem[2].e]},opts:list.map(wopt),ans:list.indexOf(mem[0])};
   },
   // おとの かず（拍の数）
@@ -835,7 +882,7 @@ var GEN={
     var lo=lv===1?1:2,hi=lv===1?3:lv===2?4:5,n=R.int(lo,hi);
     var t=R.pick(SELF.filter(function(x){return plain(x.w)&&x.w.length===n;}));
     var nums=lv===1?[1,2,3]:[n].concat(around(n,6)).sort(function(a,b){return a-b;});
-    return {type:'kmora',say:[['ja',t.sp+'は、いくつの音？']],cap:'「'+t.w+'」は いくつの おと？',after:t.kv.split('').join('、')+'。'+n+'つ！',
+    return {type:'kmora',say:SAY.mora(t),cap:'「'+t.w+'」は いくつの おと？',after:SAY.moras(t),
       word:t.w,split:t.w.split('').join('・'),layout:'row',stage:{k:'pic',e:t.e,w:t.w},
       opts:nums.map(function(x){return {k:'num',n:x,dots:true};}),ans:nums.indexOf(n)};
   },
@@ -854,8 +901,7 @@ var GEN={
     if(ds.length<k-1)return null;
     var list=R.shuffle([t.s[miss]].concat(ds));
     var cap=miss===t.s.length-1?'つぎは どれかな？':miss===0?'はじめは どれかな？':'あいだに はいるのは どれかな？';
-    var say=miss===t.s.length-1?'次は、どれかな？':miss===0?'はじめは、どれかな？':'間に入るのは、どれかな？';
-    return {type:'kstory',say:[['ja',say]],cap:cap,layout:k===4?'grid':'row',
+    return {type:'kstory',say:SAY.story(miss===t.s.length-1?'end':miss===0?'top':'mid'),cap:cap,layout:k===4?'grid':'row',
       stage:{k:'story',seq:t.s,miss:miss},opts:list.map(function(e){return {k:'emoji',e:e,z:.8};}),ans:list.indexOf(t.s[miss])};
   },
   // うごきの ことば
@@ -867,19 +913,19 @@ var GEN={
     var k=lv===3?4:3,pool=lv===1?['red','blue','yellow','green']:lv===2?['red','blue','yellow','green','orange','purple','pink']:Object.keys(COLEN);
     var set=distinctSample(pool,k,[function(c){return COLG[c]||c;}]);if(!set)return null;
     var s=lv===3?R.pick(SHAPES1):'circle',t=R.int(0,k-1),c=set[t];
-    return {type:'ecolor',en:true,say:[['en',c]],cap:c+'（'+COLEN[c]+'）は どれ？',after:c,layout:k===4?'grid':'row',
+    return {type:'ecolor',en:true,say:[en(c)],cap:c+'（'+COLEN[c]+'）は どれ？',after:[en(c)],layout:k===4?'grid':'row',
       stage:{k:'say',t:c,sub:COLEN[c],en:true},opts:set.map(function(x){return {k:'shape',s:s,c:x,z:.9};}),ans:t};
   },
   ecount:function(lv){
     var max=lv===1?3:lv===2?5:10,n=R.int(1,max),nums=lv===1?R.shuffle([1,2,3]):R.shuffle([n].concat(near(n,max)));
     var e=R.pick(THINGS),w=NUMEN[n-1];
-    return {type:'ecount',en:true,say:[['en',w]],cap:w+'（'+n+'）は どれ？',after:w,num0:n,layout:'row',
+    return {type:'ecount',en:true,say:[en(w)],cap:w+'（'+n+'）は どれ？',after:[en(w)],num0:n,layout:'row',
       stage:{k:'say',t:w,sub:String(n),en:true},
       opts:nums.map(function(x){return lv===3?{k:'num',n:x,dots:false}:{k:'group',e:e,n:x};}),ans:nums.indexOf(n)};
   },
   eshape:function(lv){
     var k=lv===3?4:3,shapes=R.sample(lv===1?SHAPES1:SHAPES2,k),cols=R.shuffle(COLORS),t=R.int(0,k-1),s=shapes[t];
-    return {type:'eshape',en:true,say:[['en',SHEN[s][0]]],cap:SHEN[s][0]+'（'+SHEN[s][1]+'）は どれ？',after:SHEN[s][0],layout:k===4?'grid':'row',
+    return {type:'eshape',en:true,say:[en(SHEN[s][0])],cap:SHEN[s][0]+'（'+SHEN[s][1]+'）は どれ？',after:[en(SHEN[s][0])],layout:k===4?'grid':'row',
       stage:{k:'say',t:SHEN[s][0],sub:SHEN[s][1],en:true},
       opts:shapes.map(function(x,i){return {k:'shape',s:x,c:lv===1?cols[0]:cols[i],z:.9};}),ans:t};
   },
@@ -895,7 +941,7 @@ var GEN={
       word=k===2?(small?'small':'big'):(small?'the smallest':'the biggest');ja=small?'ちいさい':'おおきい';
     }
     var t=small?Math.min.apply(null,vals):Math.max.apply(null,vals),sub=(k===3?'いちばん ':'')+ja;
-    return {type:'esize',en:true,say:[['en',word]],cap:word+'（'+sub+'）のは '+(k===2?'どっち':'どれ')+'？',after:word,small:small,
+    return {type:'esize',en:true,say:[en(word)],cap:word+'（'+sub+'）のは '+(k===2?'どっち':'どれ')+'？',after:[en(word)],small:small,
       layout:len?'col':'row',base:!len,stage:{k:'say',t:word,sub:sub,en:true},opts:opts,ans:vals.indexOf(t)};
   },
   eact:function(lv){return actQ(lv,true);},
@@ -904,24 +950,24 @@ var GEN={
     var set,t,X;
     if(lv===1){
       set=distinctSample(LETTERS,3,[function(c){return LOOK[c];}]);t=R.int(0,2);X=set[t];
-      return {type:'eabc',en:true,say:[['en',X]],cap:'おなじ もじは どれ？',after:X,layout:'row',
+      return {type:'eabc',en:true,say:[en(X)],cap:'おなじ もじは どれ？',after:[en(X)],layout:'row',
         stage:{k:'ltr',t:X},opts:set.map(function(c){return {k:'ltr',t:c};}),ans:t};
     }
     if(lv===2){
       set=distinctSample(LETTERS,3,[function(c){return SOUND[c];}]);t=R.int(0,2);X=set[t];
-      return {type:'eabc',en:true,say:[['en',X]],cap:X+' は どれ？',after:X,layout:'row',
+      return {type:'eabc',en:true,say:[en(X)],cap:X+' は どれ？',after:[en(X)],layout:'row',
         stage:{k:'say',t:X,en:true},opts:set.map(function(c){return {k:'ltr',t:c};}),ans:t};
     }
     X=R.pick(LETTERS);
     // 大文字の I と小文字の l は見分けがつかないので、いっしょに出さない
     set=R.shuffle([X].concat(R.sample(LETTERS.filter(function(c){return c!==X&&!(X==='I'&&c==='L');}),3)));
-    return {type:'eabc',en:true,say:[['en',X]],cap:X+' の こもじは どれ？',after:X,layout:'grid',
+    return {type:'eabc',en:true,say:[en(X)],cap:X+' の こもじは どれ？',after:[en(X)],layout:'grid',
       stage:{k:'ltr',t:X},opts:set.map(function(c){return {k:'ltr',t:c.toLowerCase()};}),ans:set.indexOf(X)};
   }
 };
 function make(type,lv){for(var i=0;i<60;i++){var q=GEN[type](lv);if(q)return q;}throw new Error('もんだいを つくれません: '+type+lv);}
 
-globalThis.KK={R:R,GEN:GEN,make:make,TYPES:TYPES,SUBJ:SUBJ,COLORS:COLORS,STK:STK,STK_BY:STK_BY,EVO_N:EVO_N,RAR_LABEL:RAR_LABEL,pickSticker:pickSticker,
+globalThis.KK={R:R,GEN:GEN,make:make,TYPES:TYPES,SUBJ:SUBJ,COLORS:COLORS,STK:STK,STK_BY:STK_BY,EVO_N:EVO_N,RAR_LABEL:RAR_LABEL,pickSticker:pickSticker,SAY:SAY,PRAISE:PRAISE,PRAISE_EN:PRAISE_EN,allLines:allLines,
   W:W,ALT:ALT,SPOKEN:SPOKEN,OPP:OPP,SEQS:SEQS,ACTS:ACTS,CATJ:CATJ,DOM:DOM,SHIRI:SHIRI,NUMEN:NUMEN,COLG:COLG,SHEN:SHEN,LOOK:LOOK,SOUND:SOUND,plain:plain};
 })();
 </script>
@@ -930,13 +976,11 @@ globalThis.KK={R:R,GEN:GEN,make:make,TYPES:TYPES,SUBJ:SUBJ,COLORS:COLORS,STK:STK
 <script>
 (function(){
 'use strict';
-var KK=globalThis.KK,R=KK.R,SUBJ=KK.SUBJ,STK=KK.STK,STK_BY=KK.STK_BY,EVO_N=KK.EVO_N,RAR=KK.RAR_LABEL;
+var KK=globalThis.KK,R=KK.R,SAY=KK.SAY,SUBJ=KK.SUBJ,STK=KK.STK,STK_BY=KK.STK_BY,EVO_N=KK.EVO_N,RAR=KK.RAR_LABEL;
 var $=function(id){return document.getElementById(id);};
 var KEY='kazukatachi-v1';
 var S={level:1,sound:true,tab:'math',zk:{},evo:[],last:[]};   // zk＝シールのまい数、evo＝しんかずみ、last＝直前にもらった2まい
 var round=null,lastSig={};
-var PRAISE=['正解！','すごい！','やったね！','ピンポーン！','じょうず！'];
-var PRAISE_EN=['Good job!','Great!','Yes!','Well done!'];
 
 /* ---- ほぞん ---- */
 function apply(d){
@@ -958,8 +1002,19 @@ function load(){try{apply(JSON.parse(localStorage.getItem(KEY)||'null'));}catch(
 function save(){try{localStorage.setItem(KEY,JSON.stringify(S));}catch(e){}}
 
 /* ---- おと ---- */
-var AC=null;
-function unlock(){try{if(!AC){var C=window.AudioContext||window.webkitAudioContext;if(C)AC=new C();}if(AC&&AC.state==='suspended')AC.resume();}catch(e){}}
+var AC=null,woke=0;   // woke：音を出せるようになった時刻
+function ctx(){
+  if(!AC){var C=window.AudioContext||window.webkitAudioContext;if(C){AC=new C();AC.onstatechange=function(){if(AC.state==='running')woke=Date.now();};}}
+  return AC;
+}
+// 画面をさわったときに呼ぶ。iPadは、さわったときだけ音を始められる（ほかのアプリから戻ったあとも同じ）
+function unlock(){
+  try{
+    // 消音モードでも声が聞こえるようにする（端末の声で読んでいたときと同じ）
+    if(S.sound&&navigator.audioSession&&navigator.audioSession.type!=='playback')navigator.audioSession.type='playback';
+    if(ctx()&&AC.state!=='running')AC.resume();
+  }catch(e){}
+}
 function tone(f,t0,d,type,g){
   if(!AC||!S.sound)return;
   try{var o=AC.createOscillator(),a=AC.createGain(),t=AC.currentTime+t0;o.type=type;o.frequency.value=f;
@@ -976,13 +1031,96 @@ function sfx(k){
   else if(k==='evoDone'){[523.25,659.25,783.99,1046.5].forEach(function(f){tone(f,0,.9,'triangle',.11);});tone(2093,.1,.5,'sine',.1);}
 }
 /* ---- こえ ---- */
+// 読み上げる文（KK.allLines）は、すべて前もって録音して voice/ に入れてある。ふだんはそれを鳴らす。
+// 録音を鳴らせないとき（読みこみが間に合わない・通信できない など）だけ、端末の声で読む（speakDevice）。
+var VOICE='index-239a73fb.json';   // 録音の目次（voice/ の中のファイル名）。録音を作り直すと変わる
+var SLOW=2500;               // 録音の用意を待つ時間（ミリ秒）。これをすぎたら端末の声で読む
+var gen=0;                   // いまの読み上げの番号。変わったら、前の読み上げは続けない
+var REC={idx:null,ready:null,packs:{},bufs:{},keys:[],srcs:[],on:false,end:0};   // on：録音を鳴らしている、end：鳴りおわる時刻
+function got(r){if(!r.ok)throw new Error('voice '+r.status);return r;}
+function loadIdx(){
+  if(!REC.ready){
+    REC.ready=fetch('voice/'+VOICE).then(got).then(function(r){return r.json();}).then(function(d){REC.idx=d;return d;});
+    REC.ready.catch(function(){REC.ready=null;});
+  }
+  return REC.ready;
+}
+// 録音は、いくつかの束（mp3をつないだもの）に分けてある。失敗したら、次に使うときに読みなおす
+function loadPack(n){
+  if(!REC.packs[n]){
+    REC.packs[n]=fetch('voice/'+REC.idx.packs[n]).then(got).then(function(r){return r.arrayBuffer();});
+    REC.packs[n].catch(function(){REC.packs[n]=null;});
+  }
+  return REC.packs[n];
+}
+function decode(ab){return new Promise(function(ok,ng){var p=ctx().decodeAudioData(ab,ok,ng);if(p&&p.catch)p.catch(ng);});}
+function clip(l){
+  var k=l[0]+':'+l[1],p=REC.bufs[k];
+  if(!p){
+    p=REC.bufs[k]=loadIdx().then(function(ix){
+      var c=ix.clips[k];if(!c)throw new Error('録音がない文: '+k);
+      return loadPack(c[0]).then(function(ab){return decode(ab.slice(c[1],c[1]+c[2]));});
+    });
+    // 失敗したものは覚えておかない（次に使うときに読みなおす）。うまくいったものは、新しい90こまで取っておく
+    p.catch(function(){if(REC.bufs[k]===p){delete REC.bufs[k];REC.keys.splice(REC.keys.indexOf(k),1);}});
+    REC.keys.push(k);if(REC.keys.length>90)delete REC.bufs[REC.keys.shift()];
+  }
+  return p;
+}
+function warm(ls){if(S.sound)ls.forEach(function(l){clip(l).catch(function(){});});}   // このあと使う声を用意しておく
+// うらで全部読みこんでおく（いま開いているタブの分から）
+function preload(){
+  if(!S.sound)return;
+  loadIdx().then(function(ix){
+    var a=['base'].concat({koto:['koto1','koto2'],en:['en']}[S.tab]||[]),all=a.concat(Object.keys(ix.packs).filter(function(n){return a.indexOf(n)<0;}));
+    return all.reduce(function(p,n){return p.then(function(){return loadPack(n);}).catch(function(){});},Promise.resolve());
+  }).catch(function(){});
+}
+function wake(){
+  if(!ctx())return Promise.reject(new Error('no audio'));
+  if(AC.state==='running')return Promise.resolve();
+  return new Promise(function(ok,ng){
+    function see(){if(AC.state==='running')ok();}
+    setTimeout(function(){see();ng(new Error('audio '+AC.state));},500);
+    try{var p=AC.resume();if(p&&p.then)p.then(see,function(){});}catch(e){}
+  });
+}
+// 次の文までの間（秒）。録音の前後には、もともと 0.05秒ほどの無音がある
+function gapOf(t){return /、$/.test(t)?(t.length===2?.07:.03):t==='しりとり。'?.15:.09;}
+function play(ls,bs,delay){
+  var t=AC.currentTime+.03+delay+(Date.now()-woke<400?.15:0);   // 音が出はじめた直後は、頭が欠けないように少し待つ
+  REC.srcs=bs.map(function(b,i){
+    var s=AC.createBufferSource();s.buffer=b;s.connect(AC.destination);s.start(t);
+    t+=b.duration+(i<bs.length-1?gapOf(ls[i][1]):0);return s;
+  });
+  REC.on=true;REC.end=Date.now()+(t-AC.currentTime)*1000;
+}
+function stopRec(){REC.srcs.forEach(function(s){try{s.stop();}catch(e){}});REC.srcs=[];REC.on=false;REC.end=0;}
+// ls：[['ja'|'en', 文], ...]（KK.SAY が作る）。delay：効果音のあとに読むときの間（秒）
+function speak(ls,delay){
+  if(!S.sound)return;
+  hush();
+  var my=gen,over=false,timer=setTimeout(device,SLOW);
+  function device(){if(over||my!==gen)return;over=true;clearTimeout(timer);speakDevice(ls);}
+  try{
+    Promise.all(ls.map(clip)).then(function(bs){return wake().then(function(){
+      if(over||my!==gen)return;over=true;clearTimeout(timer);play(ls,bs,delay||0);
+    });}).catch(device);
+  }catch(e){device();}
+}
+function hush(){
+  gen++;stopRec();
+  try{var ss=window.speechSynthesis;if(ss&&(ss.speaking||ss.pending)){ss.cancel();cutAt=Date.now();}}catch(e){}
+}
+
+/* ---- こえ（録音を鳴らせないとき：端末の声） ---- */
 // iPhone・iPad では、ページから選べる声の一覧に機械的な声（Eloquence）しか出ないことがある。
 // そこで、声は指定せず言語だけを伝えて、端末の標準の声で読ませる。一覧に自然な声の名前があるときだけ、それを選ぶ。
 var APPLE=/iPhone|iPad|iPod/.test(navigator.userAgent)||(/Macintosh/.test(navigator.userAgent)&&navigator.maxTouchPoints>1);
 var ROBOT=/Eddy|Flo|Grandma|Grandpa|Reed|Rocko|Sandy|Shelley|Albert|Bad News|Bahh|Bells|Boing|Bubbles|Cellos|Good News|Jester|Organ|Superstar|Trinoids|Whisper|Wobble|Zarvox|Fred|Junior|Kathy|Ralph|eloquence|novelty|espeak/i;
 var NICE={ja:/Kyoko|O-?ren|Hattori|Otoya|Sakura|Google 日本語|Nanami|Haruka|Ayumi|Keita|Aoi|Mayu|Naoki|Shiori/i,
           en:/Samantha|Ava|Allison|Susan|Zoe|Nicky|Evan|Joelle|Google US English|Aria|Jenny|Zira|Guy/i};
-var needVoice={ja:false,en:false},gen=0;   // needVoice：言語だけでは読めなかった端末で、一覧の声を使う
+var needVoice={ja:false,en:false},cutAt=0;   // needVoice：言語だけでは読めなかった端末で、一覧の声を使う。cutAt：読み上げを止めた時刻
 function chooseVoice(lg){
   var vs=[];try{vs=window.speechSynthesis.getVoices()||[];}catch(e){}
   var same=vs.filter(function(v){return (lg==='en'?/^en/i:/^ja/i).test(v.lang);});
@@ -998,21 +1136,22 @@ function chooseVoice(lg){
   if(vs.length&&!same.length)return APPLE?{v:null}:{skip:true};   // その言語の声がない端末では読まない
   return {v:ok[0]||same[0]||null};
 }
-// parts: 文字列（日本語）または [['ja'|'en', 文], ...]
-function speak(parts,retry){
-  if(!S.sound)return;
+// つづけて読む同じ言語の文は、1つにつなぐ
+function joinLines(ls){
+  var o=[];ls.forEach(function(l){var p=o[o.length-1];if(p&&p[0]===l[0])p[1]+=(/[。、！？!?]$/.test(p[1])?' ':'! ')+l[1];else o.push([l[0],l[1]]);});return o;
+}
+function speakDevice(ls,retry){
   try{
     var ss=window.speechSynthesis;if(!ss||!window.SpeechSynthesisUtterance)return;
-    if(typeof parts==='string')parts=[['ja',parts]];
-    var my=++gen,us=[],checks=[];
-    parts.forEach(function(p){
-      var lg=p[0]==='en'?'en':'ja',c=chooseVoice(lg);
+    var my=gen,us=[],checks=[];
+    joinLines(ls).forEach(function(p){
+      var lg=p[0],c=chooseVoice(lg);
       if(c.skip)return;
       var u=new SpeechSynthesisUtterance(p[1]);u.lang=lg==='en'?'en-US':'ja-JP';u.rate=lg==='en'?.85:.95;u.pitch=1;
       if(c.v)u.voice=c.v;
       if(c.watch){
         // 読めなかったと分かったら、次からは一覧の声を使い、いまの文を読みなおす
-        var began=false,done=false,fail=function(){if(my!==gen||needVoice[lg])return;needVoice[lg]=true;if(!retry)speak(parts,true);};
+        var began=false,done=false,fail=function(){if(my!==gen||needVoice[lg])return;needVoice[lg]=true;if(!retry)speakDevice(ls,true);};
         u.onstart=function(){began=true;};
         u.onend=function(){done=true;if(!began)fail();};
         u.onerror=function(e){done=true;var k=e&&e.error;if(k!=='interrupted'&&k!=='canceled')fail();};
@@ -1025,10 +1164,10 @@ function speak(parts,retry){
       us.forEach(function(u){try{ss.speak(u);}catch(e){}});
       checks.forEach(function(f){setTimeout(f,2500);});
     };
-    if(ss.speaking||ss.pending){ss.cancel();setTimeout(go,90);}else go();
+    // 止めた直後に読ませると読まれないことがあるので、少し待つ
+    if(ss.speaking||ss.pending){ss.cancel();setTimeout(go,90);}else if(Date.now()-cutAt<90)setTimeout(go,90);else go();
   }catch(e){}
 }
-function hush(){gen++;try{window.speechSynthesis&&window.speechSynthesis.cancel();}catch(e){}}
 
 /* ---- え を つくる ---- */
 var STAR='50.0,7.0 61.5,37.2 93.7,38.8 68.5,59.0 77.0,90.2 50.0,72.5 23.0,90.2 31.5,59.0 6.3,38.8 38.5,37.2';
@@ -1144,7 +1283,7 @@ function tapSticker(b){
   if(!c||li.classList.contains('charging'))return;
   if(st!=='ready'){
     var f=formOf(c,st);li.classList.remove('wig','evopop');void li.offsetWidth;li.classList.add('wig');
-    speak([['ja',f.sp],['en',f.en]]);return;
+    speak(SAY.sticker(f));return;
   }
   // しんか：ためてから、すがたが かわる
   li.classList.add('charging');sfx('evoUp');
@@ -1153,7 +1292,7 @@ function tapSticker(b){
     if($('book').hidden)return;
     renderBook();renderHome();
     var now=zkItem(id);if(now){now.classList.add('evopop');burst(now);}
-    sfx('evoDone');speak([['ja','進化！ '+c.evo.sp+'！'],['en',c.evo.en]]);
+    sfx('evoDone');speak(SAY.evolved(c.evo),.35);
   },1200);
 }
 function renderHome(){
@@ -1182,7 +1321,7 @@ function nextQ(){
   var t=round.list[round.i],q,guard=0;
   do{q=KK.make(t,S.level);}while(sig(q)===lastSig[t]&&++guard<8);
   lastSig[t]=sig(q);round.q=q;round.tries=0;round.lock=false;
-  round.say=typeof q.say==='string'?[['ja',KK.SPOKEN[q.say]||q.say.replace(/\s+/g,'')]]:q.say;
+  round.say=typeof q.say==='string'?[['ja',KK.SPOKEN[q.say]]]:q.say;
   $('cap').textContent=q.cap||q.say;
   var st=$('stage'),o=$('opts'),cols=colsOf(q.opts);
   st.innerHTML=stageHTML(q.stage);
@@ -1192,7 +1331,10 @@ function nextQ(){
   [st,o].forEach(function(el){el.classList.remove('enter');void el.offsetWidth;el.classList.add('enter');});
   $('play').scrollTop=0;
   speak(round.say);
+  warm(after(q).concat(q.en?KK.PRAISE_EN:KK.PRAISE));
 }
+// せいかいのあとに読む文（このあとに ほめることばが付く）
+function after(q){return q.after||(q.num?SAY.num(q.num):[]);}
 function answer(btn){
   if(!round||round.lock||btn.disabled)return;
   var q=round.q,i=+btn.getAttribute('data-i');
@@ -1212,13 +1354,15 @@ function answer(btn){
   if(pl&&q.split)pl.textContent=q.split;
   var stars=$('stars').children;if(stars[round.i])stars[round.i].setAttribute('class','on');
   sfx('ok');
-  var pre=q.after||(q.num?q.num+'！':'');
-  speak(q.en?[['en',(pre?pre+'! ':'')+R.pick(PRAISE_EN)]]:[['ja',(pre?pre+' ':'')+R.pick(PRAISE)]]);
-  var r=round;
-  setTimeout(function(){
+  speak(after(q).concat([R.pick(q.en?KK.PRAISE_EN:KK.PRAISE)]),.25);
+  // 声が終わってから次へ。録音なら鳴りおわりが分かる。端末の声のとき・音なしのときは、決まった時間だけ待つ
+  var r=round,t0=Date.now(),wait=q.en?2100:q.type==='kmora'?3400:(q.type==='kshiri'||q.type==='kopp')?2900:q.after?2400:1700;
+  (function next(){
     if(round!==r)return;
+    var past=Date.now()-t0,left=REC.on?Math.max(1500-past,REC.end+300-Date.now()):wait-past;
+    if(left>0){setTimeout(next,Math.min(left,400));return;}
     r.i++;if(r.i>=r.list.length)finish();else nextQ();
-  },q.en?2100:q.type==='kmora'?3400:(q.type==='kshiri'||q.type==='kopp')?2900:q.after?2400:1700);
+  })();
 }
 function finish(){
   // シール：ふつうは1まい、チャレンジは2まい
@@ -1228,19 +1372,19 @@ function finish(){
     var c=STK_BY[id],n=S.zk[id]=(S.zk[id]||0)+1,st=evoState(id),f=formOf(c,st);
     if(c.r==='s'||(c.r==='r'&&top==='n'))top=c.r;
     var tags=(n===1?'<span class="tag new">はじめて！</span>':'<span class="tag">'+n+'まいめ</span>')+(c.r==='n'?'':'<span class="tag rar-'+c.r+'">'+RAR[c.r]+'</span>')+(st==='ready'?'<span class="tag go">しんか できるよ！</span>':'');
-    return {sp:f.sp,html:'<div class="gcard">'+cardHTML(c,f)+nameHTML(f.name,'nm')+'<span class="gtags">'+tags+'</span></div>'};
+    return {f:f,html:'<div class="gcard">'+cardHTML(c,f)+nameHTML(f.name,'nm')+'<span class="gtags">'+tags+'</span></div>'};
   });
   S.last=S.last.concat(got).slice(-2);save();
   $('rstars').innerHTML=starsHTML(total,true);
   $('got').innerHTML=cards.map(function(x){return x.html;}).join('');
   $('forgrown').textContent='1かいめで せいかい：'+round.first+' / '+total+'もん';
   renderHome();show('result');$('result').scrollTop=0;sfx('fan');if(top!=='n')sfx(top==='s'?'srare':'rare');
-  speak('よくできました！ '+cards.map(function(x){return x.sp;}).join('と、')+'のシールだよ！');
+  speak(SAY.finish(cards.map(function(x){return x.f;})),.45);
 }
 function goHome(){hush();round=null;show('home');$('home').scrollTop=0;}
 
 /* ---- そうさ ---- */
-document.addEventListener('pointerdown',unlock,true);
+['pointerdown','touchend','click'].forEach(function(t){document.addEventListener(t,unlock,true);});
 document.addEventListener('gesturestart',function(e){e.preventDefault();});
 document.addEventListener('contextmenu',function(e){e.preventDefault();});
 $('home').addEventListener('click',function(e){
@@ -1249,7 +1393,7 @@ $('home').addEventListener('click',function(e){
   var tb=e.target.closest('[data-tab]');if(tb){S.tab=tb.getAttribute('data-tab');save();renderHome();return;}
   var lv=e.target.closest('[data-lv]');if(lv){S.level=+lv.getAttribute('data-lv');save();renderHome();}
 });
-$('sound').addEventListener('click',function(){S.sound=!S.sound;if(!S.sound)hush();save();renderHome();});
+$('sound').addEventListener('click',function(){S.sound=!S.sound;if(S.sound){unlock();preload();}else hush();save();renderHome();});
 var resetArmed=0;
 $('reset').addEventListener('click',function(){
   var b=$('reset');
@@ -1269,7 +1413,7 @@ $('zukan').addEventListener('click',function(e){var b=e.target.closest('.zk-b');
 
 /* ---- はじめる ---- */
 var hot=window.claude&&window.claude.hot;
-load();renderHome();
+load();renderHome();preload();
 try{window.speechSynthesis&&window.speechSynthesis.getVoices();}catch(e){}
 try{
   if(hot&&hot.snapshot)hot.snapshot(function(){return {level:S.level,sound:S.sound,tab:S.tab,zk:S.zk,evo:S.evo,last:S.last};});
@@ -1281,7 +1425,7 @@ try{
 
 <!-- GitHub Pages など、Claudeの外で開いたとき：新しい版へ自動で切りかえる -->
 <script>
-const APP_VER = '20261221-5ff768';
+const APP_VER = '20261222-687d22';
 const STANDALONE = !window.claude && window.top === window;
 (function(){
   'use strict';

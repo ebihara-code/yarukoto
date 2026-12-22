@@ -1,4 +1,4 @@
-// 問題の点検用：全23種類×3レベルの問題を大量に作り、「正解がちょうど1つ」になっているかを、出題側とは別に書いたきまりで確かめる。シール ずかんの表と出かたも点検する
+// 問題の点検用：全23種類×3レベルの問題を大量に作り、「正解がちょうど1つ」になっているかを、出題側とは別に書いたきまりで確かめる。シール ずかんの表と出かた、読み上げの録音（voice/）がすべてそろっているかも点検する
 // つかい方： node asobi/check.js asobi/index.html   （最後に ALL OK と出ればよい。公開ページでは使わない）
 const fs=require('fs');
 const html=fs.readFileSync(process.argv[2],'utf8');
@@ -138,6 +138,28 @@ for(const t of K.TYPES) for(const lv of [1,2,3]){
   runs.sort((a,b)=>a-b);
   const half=[]; for(let t=0;t<400;t++){ const c={}; let last=[], n=0, own=0; while(own<15){ const id=K.pickSticker(c,last,[]); if(!c[id]) own++; c[id]=(c[id]||0)+1; last=last.concat(id).slice(-2); n++; } half.push(n); } half.sort((a,b)=>a-b);
   console.log('シール: 30種類 / 出かた n '+(pr('n')*100).toFixed(1)+'% r '+(pr('r')*100).toFixed(1)+'% s '+(pr('s')*100).toFixed(1)+'% / 半分(15種類)まで 中央値 '+half[200]+'まい / 全部まで 中央値 '+runs[200]+'まい（多い場合 '+runs[360]+'まい）');
+}
+// ---- 読み上げの録音（voice/）----
+{
+  const path=require('path'), dir=path.join(path.dirname(process.argv[2]),'voice'), vf=(why,x)=>{ if(bad<12) console.log('NG voice',why,JSON.stringify(x||'')); bad++; };
+  const name=(html.match(/var VOICE='(index-[0-9a-f]{8}\.json)'/)||[])[1];
+  if(!name||!fs.existsSync(path.join(dir,name))) vf('index not found',name||'(no name in page)');
+  else{
+    const ix=JSON.parse(fs.readFileSync(path.join(dir,name),'utf8')), key=l=>l[0]+':'+l[1], lines=K.allLines(), known=new Set(lines.map(key));
+    // 一覧の文すべてに録音がある・いらない録音がない・束のファイルと位置が合っている
+    lines.forEach(l=>{ if(!ix.clips[key(l)]) vf('no recording',l); }); Object.keys(ix.clips).forEach(k=>{ if(!known.has(k)) vf('unused recording',k); });
+    const size={}, end={}; for(const n in ix.packs){ const f=path.join(dir,ix.packs[n]); if(!fs.existsSync(f)){vf('pack not found',ix.packs[n]);continue;} size[n]=fs.statSync(f).size; end[n]=0; }
+    const buf={}; for(const n in size) buf[n]=fs.readFileSync(path.join(dir,ix.packs[n]));
+    for(const k in ix.clips){ const [n,o,len,ms]=ix.clips[k]; if(o!==end[n]) vf('gap in pack',k); end[n]=o+len;
+      if(!buf[n]||buf[n][o]!==0xFF||(buf[n][o+1]&0xE0)!==0xE0) vf('not an mp3 frame',k); if(!(ms>=150&&ms<=5000)) vf('odd length',[k,ms]); }
+    for(const n in size) if(end[n]!==size[n]) vf('pack size',[n,end[n],size[n]]);
+    const extra=fs.readdirSync(dir).filter(f=>/\.(mp3|json)$/.test(f)&&f!==name&&!Object.values(ix.packs).includes(f)); if(extra.length) vf('left-over file',extra);
+    // 出題を実際に作って、読み上げる文がすべて一覧にあるかも確かめる
+    const has=(t,ls)=>ls.forEach(l=>{ if(!known.has(key(l))) vf('line not in list ('+t+')',l); });
+    for(const t of K.TYPES) for(const lv of [1,2,3]) for(let i=0;i<Math.min(N,3000);i++){ const q=K.make(t,lv); has(t,typeof q.say==='string'?[['ja',K.SPOKEN[q.say]]]:q.say); if(q.after) has(t,q.after); if(q.num) has(t,K.SAY.num(q.num)); if(!Array.isArray(q.after)&&q.after) vf('after is not a list',t); }
+    K.STK.forEach(a=>K.STK.forEach(b=>{ if(a!==b) [a,a.evo].forEach(x=>[b,b.evo].forEach(y=>has('finish',K.SAY.finish([x,y])))); }));
+    console.log('録音: '+lines.length+'文 / 束 '+Object.keys(size).map(n=>n+' '+(size[n]/1048576).toFixed(1)+'MB').join('、'));
+  }
 }
 for(const k in stats){const s=stats[k]; console.log(k.padEnd(10),'選択肢',[...s.opts].join('/'),' 正解位置',Object.values(s.pos).map(v=>Math.round(v/N*100)+'%').join(' '),' 種類',String(s.uniq.size).padStart(5),s.retry?(' 作り直し '+s.retry):'');}
 console.log(bad?('FAILED '+bad):'ALL OK  ('+(N*K.TYPES.length*3)+' 問)');
