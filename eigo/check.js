@@ -1,10 +1,11 @@
 // 問題の点検用：全18種類×3レベルの問題を大量に作り、「正解がちょうど1つ」になっているかを、出題側とは別に書いたきまりで確かめる
 // 「かく」の4種類は、書かせる字・文がレベルのきまりどおりか と、手書きの判定（HW）が 正しい字を通し・ちがう字を通さないか を確かめる
+// 読み上げる文に、ぜんぶ音声（voice/）があるかも確かめる
 // つかい方： node eigo/check.js eigo/index.html   （最後に ALL OK と出ればよい。公開ページでは使わない）
 const fs=require('fs');
 const html=fs.readFileSync(process.argv[2],'utf8');
 new Function(html.match(/<script id="logic">([\s\S]*?)<\/script>/)[1])();
-const K=globalThis.EG, N=+process.argv[3]||6000;
+const K=globalThis.EG, N=+process.argv[3]||6000, SAID={};
 const eq=(a,b)=>JSON.stringify(a)===JSON.stringify(b);
 const uniq=a=>new Set(a).size===a.length;
 let bad=0; const stats={};
@@ -267,6 +268,7 @@ for(const t of K.TYPES) for(const lv of [1,2,3]){
   const S=stats[t+lv]={opts:new Set(),pos:{},uniq:new Set(),retry:0,mode:new Set()};
   for(let n=0;n<N;n++){
     let q=K.GEN[t](lv); while(!q){S.retry++; q=K.GEN[t](lv);}
+    q.say.forEach(p=>{SAID[p[1]]=1;}); SAID[q.after]=1;
     if(WRITE.has(t)){ checkWrite(t,lv,q,S); continue; }
     S.opts.add(q.opts.length); S.pos[q.ans]=(S.pos[q.ans]||0)+1; S.uniq.add(JSON.stringify([q.stage,q.opts]));
     const o=q.opts, a=o[q.ans], st=q.stage, said=q.say&&q.say[0]&&q.say[0][1], lang=q.say&&q.say[0]&&q.say[0][0];
@@ -483,4 +485,22 @@ for(const t of K.TYPES) for(const lv of [1,2,3]){
   }
 }
 for(const k in stats){const s=stats[k]; if(s.mode.size){console.log(k.padEnd(10),'書きかた',[...s.mode].join('/').padEnd(6),' 種類',String(s.uniq.size).padStart(5));continue;} console.log(k.padEnd(10),'選択肢',[...s.opts].join('/'),' 正解位置',Object.keys(s.pos).sort().map(p=>Math.round(s.pos[p]/N*100)+'%').join(' '),' 種類',String(s.uniq.size).padStart(5),s.retry?(' 作り直し '+s.retry):'');}
+// 声：読み上げる文にぜんぶ音声があるか、voice/index.json とファイルの中身が合っているか
+{
+  const path=require('path'), dir=path.join(path.dirname(path.resolve(process.argv[2])),'voice'), vb=m=>{console.log('NG voice:',m);bad++;};
+  const ix=JSON.parse(fs.readFileSync(path.join(dir,'index.json'),'utf8')), need=require(path.join(dir,'list.js')).list(K,html), sha=b=>require('crypto').createHash('sha256').update(b).digest('hex').slice(0,8);
+  const ver=(html.match(/^var VOICE_VER='([0-9a-f]{8})';/m)||[])[1];
+  if(ver!==ix.ver) vb('index.html の VOICE_VER '+ver+' と index.json の ver '+ix.ver+' がちがう');
+  const buf={}, used={};
+  for(const n in ix.packs){ const [f,v,size]=ix.packs[n]; buf[n]=fs.readFileSync(path.join(dir,f)); if(buf[n].length!==size||sha(buf[n])!==v) vb('ファイルが一覧と合わない '+f); used[n]=0; }
+  for(const t in ix.clips){ const [n,o,l,ms]=ix.clips[t], b=buf[n];
+    if(!b||o!==used[n]||o+l>b.length||b[o]!==0xFF||(b[o+1]&0xE0)!==0xE0) {vb('切り出す場所がおかしい '+t);continue;}   // mp3 のはじまりのしるし
+    if(!(ms>=250&&ms<=6000)) vb('長さがおかしい '+t+' '+ms+'ミリ秒');
+    used[n]+=l; if(!need[t]) vb('使っていない声 '+t); }
+  for(const n in used) if(used[n]!==buf[n].length) vb('すきまがある '+n);
+  const miss=Object.keys(need).filter(t=>!ix.clips[t]); if(miss.length) vb('声がない文 '+miss.length+'： '+miss.slice(0,12).join(' ｜ '));
+  // 計算の文を3つに分けるきまりが、作った声の名前と合っているか
+  for(const t in SAID) if(!K.clipsOf(t,ix.clips)) {vb('アプリから鳴らせない文 '+t);break;}
+  console.log('声'.padEnd(9),'文',Object.keys(ix.clips).length,' 出題した文',Object.keys(SAID).length,' ファイル',(Object.values(buf).reduce((a,b)=>a+b.length,0)/1e6).toFixed(1)+'MB');
+}
 console.log(bad?('FAILED '+bad):'ALL OK  ('+(N*K.TYPES.length*3)+' 問)');

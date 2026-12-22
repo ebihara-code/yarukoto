@@ -152,6 +152,7 @@ button:focus-visible{outline:4px solid var(--blue);outline-offset:3px}
 .grown{flex:none;display:flex;flex-wrap:wrap;align-items:center;gap:8px 10px;font-size:14px}
 .grown h2{margin:0;font-size:14px;flex-basis:100%}
 .grown p{margin:0;flex-basis:100%;font-size:13px;line-height:1.55}
+.grown .credit{font-size:12px;opacity:.8}.credit a{color:inherit}
 .seg{display:flex;overflow:hidden;background:var(--paper);border:2.5px solid var(--ink);border-radius:999px}
 .seg button{min-height:44px;padding:8px 13px;background:transparent;border:0;font-size:14px;white-space:nowrap}
 .seg button[aria-pressed="true"],.pill[aria-pressed="true"]{background:var(--ink);color:#fff}
@@ -266,6 +267,7 @@ button:focus-visible{outline:4px solid var(--blue);outline-offset:3px}
     <p>やさしい：英語の文字と日本語のヒントが出ます。ふつう：英語の文字だけが出ます。むずかしい：音だけで聞き取ります（読む・つづりは長いことば、計算は大きい数やかけ算になります）。5問ぜんぶ1回で正解すると、そのあそびに★がつきます。</p>
     <p>あそびを1回終えるごとに、宝箱からシールが1枚出ます（ぜんぶ1回で正解なら2枚）。シールは43種類で、レア（金色）はおよそ6回に1回、スーパーレア（にじ色）はおよそ30回に1回出ます。シールちょうの各ページ（10枚）の最後の1枚は、かならずレア以上です。同じシールが3枚集まると「しんか」して、絵と英語が変わります（puppy → dog など。しんか後を合わせると、英語のことばは86こ）。しんかできるシールが宝箱から出たときは、そのシールをタップするとしんかします。タップしなかったときは、ずかんでシールをタップするとしんかします。ずかんでシールを押すと、英語で読み上げます。宝箱を開けずにホームへ戻っても、シールはシールちょうに入っています。ずかんができる前の版でもらったシールも、ずかんに入ります。その絵が、しんかしたあとの絵（rocket、unicorn など）にあたるシールは、しんかしたすがたで入ります。</p>
     <p>「かく」は、ペンや指で4本線の上に字を書きます（1ますに1文字）。「できた！」を押すと、書いた字をお手本との形の近さで自動で判定します。書き順は見ていません。左右が反対の字（鏡文字）と、大文字・小文字の取りちがえは通りません（C と c のように形が同じ字は、4本線に対する高さで見分けます）。うまく書けていても「もういちど」になることや、形の似た字が通ることがあります。2回つづけて通らなかった ますには うすいお手本が出て なぞれるようになり、4回で「つぎへ」が出ます。ペンで書いているあいだは、手のひらが画面についても線になりません。</p>
+    <p class="credit">声は、前もって作った合成音声です（通信できないときは、端末の声で読みます）。日本語の声：<a href="https://voicevox.hiroshiba.jp/" target="_blank" rel="noopener">VOICEVOX:No.7</a>（読み聞かせ）。<a href="https://voiceseven.com/" target="_blank" rel="noopener">No.7の利用規約</a>に従い、個人の非商用で使っています。英語の声：Kokoro-82M（Apache License 2.0）。</p>
     <p id="ver" hidden></p>
   </div>
 </section>
@@ -1420,7 +1422,16 @@ var GEN={
 };
 function make(type,lv){for(var i=0;i<80;i++){var q=GEN[type](lv);if(q)return q;}throw new Error('もんだいを つくれません: '+type+lv);}
 
-globalThis.EG={R:R,GEN:GEN,make:make,TYPES:TYPES,SUBJ:SUBJ,ROUND:ROUND,STICKERS:STICKERS,STK:STK,STK_BY:STK_BY,EVO_N:EVO_N,PAGE:PAGE,LEGACY:LEGACY,legacyOf:legacyOf,cardId:cardId,stickerCounts:stickerCounts,pickSticker:pickSticker,W:W,COLS:COLS,SHP:SHP,PETS:PETS,FEEL:FEEL,LETTERS:LETTERS,SENT:SENT,HW:HW};
+// 読み上げる文 → 鳴らす音声の名前。計算の文は「three …」「plus six」「is nine」の3つに分けて持っている。has にない文は null（端末の読み上げで読む）
+function clipsOf(t,has){
+  if(has[t])return [t];
+  var m=/^(\S+) (plus|minus|times) (\S+)(?: is (\S+))?$/.exec(t),a;
+  if(!m)return null;
+  a=[m[1]+' …',m[2]+' '+m[3]].concat(m[4]?['is '+m[4]]:[]);
+  return a.every(function(k){return has[k];})?a:null;
+}
+
+globalThis.EG={clipsOf:clipsOf,R:R,GEN:GEN,make:make,TYPES:TYPES,SUBJ:SUBJ,ROUND:ROUND,STICKERS:STICKERS,STK:STK,STK_BY:STK_BY,EVO_N:EVO_N,PAGE:PAGE,LEGACY:LEGACY,legacyOf:legacyOf,cardId:cardId,stickerCounts:stickerCounts,pickSticker:pickSticker,W:W,COLS:COLS,SHP:SHP,PETS:PETS,FEEL:FEEL,LETTERS:LETTERS,SENT:SENT,HW:HW};
 })();
 </script>
 
@@ -1457,15 +1468,35 @@ function load(){try{apply(JSON.parse(localStorage.getItem(KEY)||'null'));}catch(
 function save(){try{localStorage.setItem(KEY,JSON.stringify(snap()));}catch(e){}}
 
 /* ---- おと ---- */
-var AC=null;
-function unlock(){try{if(!AC){var C=window.AudioContext||window.webkitAudioContext;if(C)AC=new C();}if(AC&&AC.state==='suspended')AC.resume();}catch(e){}}
+var AC=null,SB=null,voiceAt=0,stale=false,woke=0;   // woke：音が出はじめた時刻／SB：効果音の出口（声が出ているあいだは小さくする）／voiceAt：声はこの時こくまで待つ（チャイムと重ねない）
+// 音の出口を用意する。iPad は、画面をさわったときにしか始められない
+function unlock(){
+  try{
+    if(AC&&stale&&!voiceLeft()){try{AC.close();}catch(e){}AC=null;}   // ほかのアプリなどから戻ったあとは、動いて見えても音が出ないことがあるので、作りなおす
+    var fresh=!AC||AC.state==='closed',C=window.AudioContext||window.webkitAudioContext;
+    if(fresh){
+      if(!C)return;
+      try{if(navigator.audioSession&&navigator.audioSession.type!=='playback')navigator.audioSession.type='playback';}catch(e){}   // 消音モードでも声が出るように（端末の読み上げと同じ）
+      AC=new C();
+      if(AC.sampleRate<32000){try{var c2=new C({sampleRate:48000});AC.close();AC=c2;}catch(e){}}   // 出口の周波数が低いと、こもって聞こえる
+      AC.onstatechange=function(){if(this.state==='running')woke=Date.now();};
+      SB=AC.createGain();SB.connect(AC.destination);voiceAt=0;stale=false;
+    }
+    if(fresh||AC.state!=='running'){
+      var r=AC.resume(),n=AC.createBufferSource();if(r&&r.catch)r.catch(noop);
+      n.buffer=AC.createBuffer(1,1,AC.sampleRate);n.connect(AC.destination);n.start(0);
+    }
+  }catch(e){}
+}
 function tone(f,t0,d,type,g){
   if(!AC||!S.sound)return;
   try{var o=AC.createOscillator(),a=AC.createGain(),t=AC.currentTime+t0;o.type=type;o.frequency.value=f;
     a.gain.setValueAtTime(.0001,t);a.gain.exponentialRampToValueAtTime(g,t+.02);a.gain.exponentialRampToValueAtTime(.0001,t+d);
-    o.connect(a);a.connect(AC.destination);o.start(t);o.stop(t+d+.05);}catch(e){}
+    o.connect(a);a.connect(SB);o.start(t);o.stop(t+d+.05);}catch(e){}
 }
+var LEAD={ok:.42,ng:.3,fan:.7,chest:.1,evodone:.5,tap:.2};   // 効果音の頭から、声を出すまで（秒）
 function sfx(k){
+  if(AC&&S.sound)voiceAt=Math.max(voiceAt,AC.currentTime+(LEAD[k]||0));
   if(k==='ok'){tone(1318.5,0,.22,'sine',.2);tone(1046.5,.18,.5,'sine',.2);}
   else if(k==='ng'){tone(233,0,.16,'triangle',.11);tone(196,.12,.24,'triangle',.1);}
   else if(k==='fan'){[523.25,659.25,783.99,1046.5].forEach(function(f,i){tone(f,i*.13,.4,'triangle',.17);});}
@@ -1477,14 +1508,134 @@ function sfx(k){
   else if(k==='ready'){[1318.5,1760,2349.3].forEach(function(f,i){tone(f,i*.09,.26,'sine',.09);});}
   else if(k==='tap'){tone(880,0,.12,'sine',.12);tone(1318.5,.07,.16,'sine',.1);}
 }
-/* ---- こえ（asobi と同じしくみ） ---- */
+/* ---- こえ ---- */
+// 声は、前もって作っておいた音声（voice/）を鳴らす。iPad などの読み上げは機械的に聞こえるので、音声が使えないときだけにする。
+//   voice/index.json：{ver:版, packs:{組の名前:[ファイル,版,バイト数]}, clips:{文:[組の名前,はじめのバイト,バイト数,ミリ秒]}}
+//   voice/*.mp3：1文ずつの mp3 をつなげたもの。1文ぶんだけ切り出して鳴らす
+// 音声の作り方・足し方は voice/README.md を見る。
+var VOICE_VER='e96930af';   // voice/index.json の版（voice/make.py が書きかえる）
+var VX=null,vxp=null,PK={},DEC={},decN=[],SRC=[],vEnd=0,gen=0,vBad=0;   // VX：一覧／PK：読みこんだ組／DEC：鳴らせる形にした音声／SRC：いま鳴っているもの／vBad：音の出口が止まっていた回数
+var PRE={listen:['word','phrase','talk'],letter:['abc','word','ja'],number:['num'],write:['abc','word','talk']};   // はじめに読みこむ組（タブごと）
+function noop(){}
+function getFile(url,bin,ok){   // ok(中身)：正しい版か。読めない・版がちがうときは、1回だけ読みなおす
+  var go=function(mode){
+    return fetch(url,{cache:mode}).then(function(r){if(!r.ok)throw new Error(url);return bin?r.arrayBuffer():r.json();}).then(function(d){if(!ok(d))throw new Error('old '+url);return d;});
+  };
+  return go('force-cache').catch(function(){return go('reload');});
+}
+function voiceIndex(){
+  if(!vxp){
+    vxp=getFile('voice/index.json?v='+VOICE_VER,false,function(j){return j.ver===VOICE_VER;});
+    vxp.then(function(j){VX=j;},function(){vxp=null;});   // 失敗したら、次に使うときに読みなおす
+  }
+  return vxp;
+}
+function pack(n){
+  var p=PK[n];
+  if(p&&!(p.bad&&Date.now()-p.bad>15000))return p.job;   // 読めなかった組は、15秒たったら読みなおせる
+  p=PK[n]={bad:0};
+  p.job=voiceIndex().then(function(j){var f=j.packs[n];return getFile('voice/'+f[0]+'?v='+f[1],true,function(b){return b.byteLength===f[2];});});
+  p.job.catch(function(){p.bad=Date.now();});
+  return p.job;
+}
+// 1文ぶんの音声。mp3 の前後につく無音は、ここでのぞく
+function clip(k){
+  if(DEC[k])return DEC[k];
+  var c=VX.clips[k],job=DEC[k]=pack(c[0]).then(function(b){
+    return new Promise(function(ok,ng){var r=AC.decodeAudioData(b.slice(c[1],c[1]+c[2]),ok,ng);if(r&&r.then)r.then(ok,ng);});
+  }).then(function(b){
+    var x=b.getChannelData(0),n=x.length,sr=b.sampleRate,top=0,i,s=0,e=n-1;
+    for(i=0;i<n;i++)if(x[i]>top)top=x[i];else if(-x[i]>top)top=-x[i];
+    while(s<n&&Math.abs(x[s])<top*.004)s++;
+    while(e>s&&Math.abs(x[e])<top*.004)e--;
+    s=Math.max(0,s-sr*.012);e=Math.min(n,e+sr*.05);
+    return {b:b,s:s/sr,d:(e-s)/sr};
+  });
+  job.catch(function(){if(DEC[k]===job)delete DEC[k];});
+  decN.push(k);if(decN.length>90)delete DEC[decN.shift()];
+  return job;
+}
+// 読む文 → 鳴らす音声の列（g：つぎの音声までの間。秒）。1つでも音声のない文があれば null
+function voiceKeys(parts){
+  var out=[],ok=true;
+  parts.forEach(function(p){
+    var a=EG.clipsOf(p[1],VX.clips);if(!a){ok=false;return;}
+    if(out.length)out[out.length-1].g=.3;
+    a.forEach(function(k,i){out.push({k:k,g:i<a.length-1?.03:0});});
+  });
+  return ok&&out.length?out:null;
+}
+function clipReady(){return !!(window.fetch&&window.Promise&&(window.AudioContext||window.webkitAudioContext))&&vBad<2&&!!(VX||vxp);}
+function running(){   // 音の出口が動きだすまで待つ（iPad は、画面をさわってから少しかかる）
+  if(AC&&AC.state!=='running'){try{var r=AC.resume();if(r&&r.catch)r.catch(noop);}catch(e){}}
+  return new Promise(function(ok,ng){
+    var n=0;(function f(){if(AC&&AC.state==='running')ok();else if(!AC||++n>50)ng(new Error('audio'));else setTimeout(f,30);})();
+  });
+}
+function playClips(cs,ks,my,back){
+  var t=Math.max(AC.currentTime+(Date.now()-woke<400?.18:.03),voiceAt),t0=t,c0=AC.currentTime;   // 音が出はじめた直後は、頭が欠けないように少し待つ
+  cs.forEach(function(c,i){
+    var s=AC.createBufferSource(),g=AC.createGain(),end=t+c.d;s.buffer=c.b;s.connect(g);g.connect(AC.destination);
+    g.gain.setValueAtTime(0,t);g.gain.linearRampToValueAtTime(1,t+.004);g.gain.setValueAtTime(1,end-.02);g.gain.linearRampToValueAtTime(0,end);
+    s.start(t,c.s,c.d);SRC.push([s,g]);vEnd=end;t=end+ks[i].g;
+  });
+  SB.gain.cancelScheduledValues(0);SB.gain.setTargetAtTime(.45,Math.max(0,t0-.03),.03);SB.gain.setTargetAtTime(1,vEnd,.12);   // 声のあいだは効果音を小さく
+  setTimeout(function(){   // 時計が進んでいなければ、音の出口が止まっている：作りなおして、端末の読み上げにかえる
+    if(my!==gen||!AC)return;
+    if(AC.currentTime!==c0){vBad=0;return;}
+    vBad++;SRC=[];vEnd=0;try{AC.close();}catch(e){}AC=null;back();
+  },900);
+}
+function stopClips(){
+  if(!SRC.length)return;
+  try{
+    var t=AC.currentTime;
+    SRC.forEach(function(x){try{x[1].gain.cancelScheduledValues(t);x[1].gain.setTargetAtTime(0,t,.008);x[0].stop(t+.05);}catch(e){}});
+    SB.gain.cancelScheduledValues(t);SB.gain.setTargetAtTime(1,t,.05);
+  }catch(e){}
+  SRC=[];vEnd=0;
+}
+function voiceLeft(){return AC&&AC.state==='running'&&vEnd?Math.max(0,(vEnd-AC.currentTime)*1000):0;}
+// parts: [['ja'|'en', 文], ...]。join：端末の読み上げで読むときの、文と文のつなぎ。返すのは、読み終わるまでの長さ（ミリ秒。わからないときは 0）
+function speak(parts,join){
+  if(!S.sound||!parts)return 0;
+  stopClips();
+  var my=++gen,over=false,timer=0,ks=VX&&voiceKeys(parts);
+  var back=function(){clearTimeout(timer);if(!over&&my===gen){over=true;devSpeak(parts,join,my);}};
+  if(!vxp)preload();   // 一覧がまだ読めていなければ、次のために読みなおす
+  // 音声がない文・読みこめなかった組は、すぐに端末の読み上げにする（iPad の読み上げは、タップのすぐあとでないと出ないことがある）
+  if(!AC||!clipReady()||(VX&&!ks)||(ks&&ks.some(function(k){var p=PK[VX.clips[k.k][0]];return p&&p.bad&&Date.now()-p.bad<15000;}))){back();return 0;}
+  try{var ss=window.speechSynthesis;if(ss&&(ss.speaking||ss.pending))ss.cancel();}catch(e){}
+  timer=setTimeout(back,3000);   // 3秒待っても鳴らせないときは、端末の読み上げにする
+  voiceIndex().then(function(){
+    ks=voiceKeys(parts);if(!ks)throw new Error('none');
+    return Promise.all(ks.map(function(k){return clip(k.k);}).concat(running()));
+  }).then(function(cs){
+    clearTimeout(timer);if(over||my!==gen)return;
+    over=true;cs.pop();playClips(cs,ks,my,function(){over=false;back();});
+  }).catch(back);
+  return ks?Math.max(0,voiceAt-AC.currentTime)*1000+ks.reduce(function(a,k){return a+VX.clips[k.k][3]+k.g*1000;},0):0;
+}
+function hush(){stopClips();gen++;try{window.speechSynthesis&&window.speechSynthesis.cancel();}catch(e){}}
+// つぎに使う声を、先に用意しておく
+function warm(parts){if(!S.sound||!VX||!AC||vBad>1)return;var ks=voiceKeys(parts);if(ks)ks.forEach(function(k){clip(k.k).catch(noop);});}
+// 声のファイルを先に読みこんでおく（いまのタブで使うものから、1つずつ）
+function preload(){
+  if(!S.sound||!window.fetch||!window.Promise)return;
+  voiceIndex().then(function(j){
+    var l=['common'].concat(PRE[S.tab]||[],Object.keys(j.packs)),i=0;
+    (function next(){if(i<l.length&&S.sound)pack(l[i++]).then(next,next);})();
+  }).catch(noop);
+}
+
+/* ---- 端末の読み上げ（音声が使えないとき。asobi と同じしくみ） ---- */
 // iPhone・iPad では、ページから選べる声の一覧に機械的な声（Eloquence）しか出ないことがある。
 // そこで、声は指定せず言語だけを伝えて、端末の標準の声で読ませる。一覧に自然な声の名前があるときだけ、それを選ぶ。
 var APPLE=/iPhone|iPad|iPod/.test(navigator.userAgent)||(/Macintosh/.test(navigator.userAgent)&&navigator.maxTouchPoints>1);
 var ROBOT=/Eddy|Flo|Grandma|Grandpa|Reed|Rocko|Sandy|Shelley|Albert|Bad News|Bahh|Bells|Boing|Bubbles|Cellos|Good News|Jester|Organ|Superstar|Trinoids|Whisper|Wobble|Zarvox|Fred|Junior|Kathy|Ralph|eloquence|novelty|espeak/i;
 var NICE={ja:/Kyoko|O-?ren|Hattori|Otoya|Sakura|Google 日本語|Nanami|Haruka|Ayumi|Keita|Aoi|Mayu|Naoki|Shiori/i,
           en:/Samantha|Ava|Allison|Susan|Zoe|Nicky|Evan|Joelle|Google US English|Aria|Jenny|Zira|Guy/i};
-var needVoice={ja:false,en:false},gen=0;   // needVoice：言語だけでは読めなかった端末で、一覧の声を使う
+var needVoice={ja:false,en:false};   // needVoice：言語だけでは読めなかった端末で、一覧の声を使う
 function chooseVoice(lg){
   var vs=[];try{vs=window.speechSynthesis.getVoices()||[];}catch(e){}
   var same=vs.filter(function(v){return (lg==='en'?/^en/i:/^ja/i).test(v.lang);});
@@ -1500,35 +1651,38 @@ function chooseVoice(lg){
   if(vs.length&&!same.length)return APPLE?{v:null}:{skip:true};   // その言語の声がない端末では読まない
   return {v:ok[0]||same[0]||null};
 }
-// 英語の声が出せるか（出せないときは、音だけの問題でも文字を見せる）
-function canEn(){
-  if(!S.sound||!window.speechSynthesis||!window.SpeechSynthesisUtterance)return false;
+function devEn(){
+  if(!window.speechSynthesis||!window.SpeechSynthesisUtterance)return false;
   var c=chooseVoice('en');
   return !c.skip&&!(APPLE&&needVoice.en&&!c.v);
 }
+// 英語の声が出せるか（出せないときは、音だけの問題でも文字を見せる）
+function canEn(){return S.sound&&(clipReady()||devEn());}
 // 音だけの問題の途中で、英語の声が出せないと分かったとき：かくしていた文字を見せる
 function unhide(){
-  if(!round||canEn())return;
+  if(!round||(S.sound&&devEn()))return;
   var q=round.q,pl=$('plabel');
   if(q.write&&q.stage.word&&!q.stage.label&&pl){q.stage.label=q.stage.word;pl.textContent=q.stage.word;}   // 「ことばを かく」：音が出せないときは、書くことばを見せる
   if(!round.hidden)return;
   round.hidden=false;
   var el=$('sayt');if(el){el.textContent=round.q.stage.t;el.style.setProperty('--fs',fsEn(round.q.stage.t));}
 }
-// parts: [['ja'|'en', 文], ...]
-function speak(parts,retry){
-  if(!S.sound||!parts)return;
+function devSpeak(parts,join,my,retry){
   try{
-    var ss=window.speechSynthesis;if(!ss||!window.SpeechSynthesisUtterance)return;
-    var my=++gen,us=[],checks=[];
-    parts.forEach(function(p){
+    var ss=window.speechSynthesis;if(!ss||!window.SpeechSynthesisUtterance){unhide();return;}
+    var us=[],checks=[],list=[];
+    parts.forEach(function(p){   // おなじ言語の文は、つなげて1回で読む
+      var l=list[list.length-1];
+      if(l&&l[0]===p[0])l[1]+=(/[.?!]$/.test(l[1])?' ':join||'! ')+p[1];else list.push([p[0],p[1]]);
+    });
+    list.forEach(function(p){
       var lg=p[0]==='en'?'en':'ja',c=chooseVoice(lg);
-      if(c.skip)return;
+      if(c.skip){if(lg==='en')unhide();return;}
       var u=new SpeechSynthesisUtterance(p[1]);u.lang=lg==='en'?'en-US':'ja-JP';u.rate=lg==='en'?.85:.95;u.pitch=1;
       if(c.v)u.voice=c.v;
       if(c.watch){
         // 読めなかったと分かったら、次からは一覧の声を使い、いまの文を読みなおす
-        var began=false,done=false,fail=function(){if(my!==gen||needVoice[lg])return;needVoice[lg]=true;if(!retry)speak(parts,true);unhide();};
+        var began=false,done=false,fail=function(){if(my!==gen||needVoice[lg])return;needVoice[lg]=true;if(!retry)devSpeak(parts,join,my,true);unhide();};
         u.onstart=function(){began=true;};
         u.onend=function(){done=true;if(!began)fail();};
         u.onerror=function(e){done=true;var k=e&&e.error;if(k!=='interrupted'&&k!=='canceled')fail();};
@@ -1544,7 +1698,6 @@ function speak(parts,retry){
     if(ss.speaking||ss.pending){ss.cancel();setTimeout(go,90);}else go();
   }catch(e){}
 }
-function hush(){gen++;try{window.speechSynthesis&&window.speechSynthesis.cancel();}catch(e){}}
 
 /* ---- え を つくる ---- */
 var STAR='50.0,7.0 61.5,37.2 93.7,38.8 68.5,59.0 77.0,90.2 50.0,72.5 23.0,90.2 31.5,59.0 6.3,38.8 38.5,37.2';
@@ -1990,7 +2143,7 @@ function openChest(){
   unlock();hush();sfx('chest');box.classList.remove('closed');box.classList.add('open');
   FX.burst(FX.at($('rw-stage')),rw.top==='n'?26:44,true);
   later(900,function(){box.classList.add('gone');});
-  later(430,function(){box.classList.add('out');speak([['en',cards.map(function(c){return c.evolve?STK_BY[c.id].en:c.f.en;}).join('. ')]]);});
+  later(430,function(){box.classList.add('out');speak(cards.map(function(c){return ['en',c.evolve?STK_BY[c.id].en:c.f.en];}),'. ');});
   later(1050,function(){if(rw.top==='s'){sfx('srare');FX.rain(70);}else if(rw.top==='r'){sfx('rare');FX.rain(30);}});
   later(at,function(){
     $('rw-reveal').classList.add('show');box.classList.add('done');
@@ -2048,6 +2201,7 @@ function nextQ(){
   [st,o].forEach(function(el){el.classList.remove('enter');void el.offsetWidth;el.classList.add('enter');});
   $('play').scrollTop=0;
   speak(round.say);
+  warm([['en',q.after]]);
 }
 function answer(btn){
   if(!round||round.lock||btn.disabled)return;
@@ -2078,11 +2232,12 @@ function win(skipped){   // skipped：「つぎへ」で とばした（お手�
   var stars=$('stars').children;if(stars[round.i])stars[round.i].setAttribute('class','on');
   if(!skipped)sfx('ok');
   var praise=skipped?'':R.pick(PRAISE);
-  speak([['en',skipped?q.after:q.after+(/[.?!]$/.test(q.after)?' ':'! ')+praise]]);
-  setTimeout(function(){
+  var ms=speak([['en',q.after]].concat(praise?[['en',praise]]:[])),late=0;
+  setTimeout(function next(){
     if(round!==r)return;
+    var left=voiceLeft();if(left>0&&late++<3){setTimeout(next,left+400);return;}   // まだ声が出ていたら、終わるまで待つ
     r.i++;if(r.i>=r.list.length)finish();else nextQ();
-  },Math.max(2300,Math.min(6500,1500+85*(q.after.length+praise.length)+300*(q.after.split(', ').length-1))));   // 読み上げが終わるころに つぎへ
+  },ms?Math.max(2300,ms+600):Math.max(2300,Math.min(6500,1500+85*(q.after.length+praise.length)+300*(q.after.split(', ').length-1))));   // 声が終わってから つぎへ（長さがわからないときは、文の長さから見つもる）
 }
 // かく問題の「できた！」
 function padCheck(){
@@ -2118,7 +2273,8 @@ function finish(){
 function goHome(){hush();round=null;rwTok++;renderHome();show('home');$('home').scrollTop=0;}
 
 /* ---- そうさ ---- */
-document.addEventListener('pointerdown',unlock,true);
+['pointerdown','touchend','click'].forEach(function(t){document.addEventListener(t,unlock,true);});
+document.addEventListener('visibilitychange',function(){if(document.visibilityState==='hidden'){stale=true;hush();try{if(AC)AC.suspend();}catch(e){}}});   // 画面を閉じたら音を止める（もどったら、つぎにさわったとき作りなおす）
 document.addEventListener('gesturestart',function(e){e.preventDefault();});
 document.addEventListener('contextmenu',function(e){e.preventDefault();});
 $('home').addEventListener('click',function(e){
@@ -2127,7 +2283,7 @@ $('home').addEventListener('click',function(e){
   var tb=e.target.closest('[data-tab]');if(tb){S.tab=tb.getAttribute('data-tab');save();renderHome();return;}
   var lv=e.target.closest('[data-lv]');if(lv){S.level=+lv.getAttribute('data-lv');save();renderHome();}
 });
-$('sound').addEventListener('click',function(){S.sound=!S.sound;if(!S.sound)hush();save();renderHome();});
+$('sound').addEventListener('click',function(){S.sound=!S.sound;if(!S.sound)hush();else preload();save();renderHome();});
 var resetArmed=0,RESET='シールと ★を さいしょから';
 $('reset').addEventListener('click',function(){
   var b=$('reset');
@@ -2160,6 +2316,7 @@ var hot=window.claude&&window.claude.hot;
 load();renderHome();Pad.init();EG.pad=Pad;
 EG.give=function(ids){var first=S.cards.length+1;ids.forEach(function(id){S.cards.push(id);});save();$('rstars').innerHTML=starsHTML(5,true);$('perfect').hidden=ids.length<2;rewardSetup(ids,first);renderHome();show('result');};   // 点検用
 try{window.speechSynthesis&&window.speechSynthesis.getVoices();}catch(e){}
+preload();
 try{
   if(hot&&hot.snapshot)hot.snapshot(snap);
   if(hot&&hot.ready)hot.ready(function(d){apply(d);renderHome();});
@@ -2170,7 +2327,7 @@ try{
 
 <!-- GitHub Pages など、Claudeの外で開いたとき：新しい版へ自動で切りかえる -->
 <script>
-const APP_VER = '20261221-d8feab';
+const APP_VER = '20261222-4ea5e7';
 const STANDALONE = !window.claude && window.top === window;
 (function(){
   'use strict';

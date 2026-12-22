@@ -60,5 +60,6 @@ iPadOS 18 のiPadではClaudeのアーティファクトが開けないため、
 - チェックリストや `asobi/` とは別のアプリ。直すときは `eigo/CLAUDE.md` を見る。
 - チェックリストを直すときは `eigo/` に触らない。上の手順の `index.html` と `APP_VER` は、直下のチェックリストのものを指す。
 - 記録は別のキー（`eigo-v1`）に保存していて、チェックリストの `ycl:` と asobi の `kazukatachi-v1` のキーには触らない。
-- 見た目・ごほうび・読み上げのしくみは `asobi/` とそろえている。読み上げを直すときは、`asobi/` と `eigo/` の両方を同じように直す。
-  - 2026-12-22 に、`asobi/` の読み上げを前もって作った録音（`asobi/voice/`）に変えた。`eigo/` はまだ端末の声のまま。`eigo/` も変えるときは、`asobi/voice/make/` の道具と、`asobi/index.html` の「こえ」の部分が使える。
+- 見た目・ごほうびは `asobi/` とそろえている。
+- 読み上げは、`asobi/` も `eigo/` も、前もって作った声（`asobi/voice/`、`eigo/voice/`）を鳴らし、使えないときだけ端末の声で読む（2026-12-22）。声の種類・出典・作り方は、それぞれの `voice/` の README を見る。
+  - 端末の声で読む部分（`asobi/` の `speakDevice`、`eigo/` の `devSpeak`）を直すときは、両方を同じように直す。
