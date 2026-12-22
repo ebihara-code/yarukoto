@@ -10,8 +10,8 @@ function load(file){
 function list(K,html,N){
   const out={}, add=(t,pack,kind)=>{ if(!out[t]) out[t]=[pack,kind]; };
   const words=K.W.map(x=>x.en), isWord=t=>words.includes(t);
-  // 出題は手で並べず、アプリの出題のきまりで たくさん作って集める
-  const said={}; for(const t of K.TYPES){ said[t]=new Set(); for(const lv of [1,2,3]) for(let i=0;i<(N||20000);i++){ const q=K.GEN[t](lv); if(q){ q.say.forEach(p=>said[t].add(p[0]+':'+p[1])); said[t].add('en:'+q.after); } } }
+  // 出題は手で並べず、アプリの出題のきまりで たくさん作って集める（計算は、50＋40＝90 のようにめったに出ない組があるので、多めに作る）
+  const said={}; for(const t of K.TYPES){ said[t]=new Set(); for(const lv of [1,2,3]) for(let i=0;i<(N||(t==='math'?300000:20000));i++){ const q=K.GEN[t](lv); if(q){ q.say.forEach(p=>said[t].add(p[0]+':'+p[1])); said[t].add('en:'+q.after); } } }
   const each=(ts,f)=>ts.forEach(t=>said[t].forEach(s=>f(s.slice(3),s.slice(0,2))));
   // ほめことば など（画面のスクリプトから取る）
   const praise=JSON.parse(html.match(/var PRAISE=(\[[^\]]*\]);/)[1].replace(/'/g,'"'));
