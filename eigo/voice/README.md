@@ -23,8 +23,8 @@
 
 ## 声と出典
 
-- 日本語：VOICEVOX:No.7（読み聞かせ、スタイル 31）。算数アプリの動画と同じ声・同じ速さ（1.17）。2026-12-22 にこの声が選ばれた。
-  - **「VOICEVOX:No.7」の出典（「おとなの方へ」の `.credit`）は、利用条件で必要なので消さない。** No.7 は、個人の非商用ならこの出典を出せば使える。売るなど商用にするときは、先に No.7製作委員会（https://voiceseven.com/）に確認する。
+- 日本語：VOICEVOX:四国めたん（ノーマル、スタイル 2、速さ 0.86）。2026-12-22 に、No.7 からこの声に変えた。
+  - **「VOICEVOX:四国めたん」の出典（「おとなの方へ」の `.credit`）は、利用条件で必要なので消さない。** 出典を出せば、商用でも非商用でも使える（決まりは https://zunko.jp/con_ongen_kiyaku.html ）。
 - 英語：Kokoro-82M の `af_heart`（合成音声、Apache License 2.0）。VOICEVOX は日本語専用で、英語を読ませると「キャット」のようなカタカナ読みになる。英語を覚えるアプリなので、英語だけ別の声にしている。
 
 ## きれいに聞こえるようにしていること
@@ -48,5 +48,5 @@ python3 eigo/voice/make.py --redo 'fish'  # その文だけ作りなおす
 
 - 用意するものは `make.py` の先頭に書いてある（pip と GitHub だけでそろう）。
 - `make.py` は `index.html` の `VOICE_VER` も書きかえる。そのあと `APP_VER` を新しくして、`voice/` と一緒にプッシュする。
-- 日本語の文を足すときは、`make.py` の `JA` に、VOICEVOX のかな記法で読みとアクセントも書く。VOICEVOX の用意は、算数アプリ（sansu8）の `video-src/koe.py` の先頭にある3つ。
+- 日本語の文を足すときは、`make.py` の `JA` に、VOICEVOX のかな記法で読みとアクセントも書く。VOICEVOX の用意は、算数アプリ（sansu8）の `video-src/koe.py` の先頭にある3つと同じで、声のファイルだけ `0.vvm` にする。機械の決めた高さがアクセントとちがうときは `TUNE` で直す。
 - 計算の文の分け方は、`index.html` の `clipsOf` と `list.js` と `make.py` の3か所でそろえる。

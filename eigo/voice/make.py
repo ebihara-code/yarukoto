@@ -5,7 +5,7 @@
   python3 eigo/voice/make.py --check    … 足りない文を書き出すだけ
   python3 eigo/voice/make.py --redo '文' … その文の声を作りなおす（いくつでも並べられる）
 
-日本語：VOICEVOX:No.7（読み聞かせ）。英語：Kokoro-82M の af_heart（Apache-2.0）。VOICEVOX は日本語専用で、英語はカタカナ読みになるため、英語だけ別の声にしている。
+日本語：VOICEVOX:四国めたん（ノーマル）。英語：Kokoro-82M の af_heart（Apache-2.0）。VOICEVOX は日本語専用で、英語はカタカナ読みになるため、英語だけ別の声にしている。
 いるもの：Python 3.10〜3.12、node、ffmpeg、pip の kokoro==0.9.4 misaki[en]==0.9.4 sherpa-onnx scipy、
   spaCy の en_core_web_sm（GitHub の explosion/spacy-models）。声のもとになるファイルは、はじめに動かすとき GitHub から KOE_DIR に入る。
   日本語の文を足す・作りなおすときだけ、VOICEVOX（japanese() を見る）と pip の pyopenjtalk もいる。"""
@@ -42,7 +42,8 @@ MAKE = {
 NEAR = {'sˈɪks': 'sˈiks', 'ʧˈɪk': 'ʧˈik', 'pˈɛn': 'pˈɪn', 'tˈɛn': 'tˈɪn', 'tˈɛnt': 'tˈɪnt'}; WEIGHT = .4
 
 # 日本語：文 → VOICEVOX のかな記法（「'」の前の音のあとで声が下がる。「/」はアクセントのまとまりの切れめ、「、」は間、「？」は語尾を上げる）
-STYLE = 31      # No.7「読み聞かせ」
+VVM, STYLE, JA_SPEED = '0.vvm', 2, .86      # 四国めたん「ノーマル」。子ども向けに少しゆっくり（1秒に6〜7音）
+TUNE = {'エオ': (.12, -.23)}                # 高さの直し（アクセントのまとまり → 音ごとに足す数）。「絵を」の「を」が高くなってしまうため
 JA = {
     'はてなに入る文字は、どれ？': "ハテナニハ'イル/モ'ジワ、ド'レ？",
     '読んで、絵を選ぼう': "ヨ'ンデ、エ'オ/エラボ'オ",
@@ -194,16 +195,17 @@ class Ear:
 
 # ---------- 日本語の声 ----------
 def japanese(t):
-    """VOICEVOX の No.7「読み聞かせ」（算数アプリの動画と同じ声・同じ速さ）。用意は sansu8 の video-src/koe.py の先頭にある3つ（置き場所は環境変数 KOE_VV）"""
+    """VOICEVOX の四国めたん。用意は sansu8 の video-src/koe.py の先頭にある3つと同じで、声のファイルだけ 0.vvm にする（置き場所は環境変数 KOE_VV）"""
     import io, wave, pyopenjtalk; from voicevox_core.blocking import Onnxruntime, OpenJtalk, Synthesizer, VoiceModelFile
     vv = os.environ.get('KOE_VV', '/home/claude/vv'); d = pyopenjtalk.OPEN_JTALK_DICT_DIR
     syn = Synthesizer(Onnxruntime.load_once(filename=vv + '/ort/voicevox_onnxruntime-linux-x64-1.17.3/lib/libvoicevox_onnxruntime.so.1.17.3'), OpenJtalk(d.decode() if isinstance(d, bytes) else str(d)))
-    with VoiceModelFile.open(vv + '/vvms/6.vvm') as m: syn.load_voice_model(m)
-    q = syn.create_audio_query_from_kana(JA[t], STYLE); q.speed_scale = 1.17
+    with VoiceModelFile.open(vv + '/vvms/' + VVM) as m: syn.load_voice_model(m)
+    q = syn.create_audio_query_from_kana(JA[t], STYLE); q.speed_scale = JA_SPEED
     for p in q.accent_phrases:
+        for m, x in zip(p.moras, TUNE.get(''.join(m.text for m in p.moras), ())): m.pitch += x
         m = p.pause_mora                                        # 「、」の間を短めにする
-        if isinstance(m, dict): m['vowel_length'] *= .62
-        elif m: m.vowel_length *= .62
+        if isinstance(m, dict): m['vowel_length'] = min(m['vowel_length'], .3)
+        elif m: m.vowel_length = min(m.vowel_length, .3)
     w = wave.open(io.BytesIO(syn.synthesis(q, STYLE))); return tidy(np.frombuffer(w.readframes(w.getnframes()), '<i2').astype(np.float64) / 32768, w.getframerate()), w.getframerate()
 
 

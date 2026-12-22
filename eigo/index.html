@@ -267,7 +267,7 @@ button:focus-visible{outline:4px solid var(--blue);outline-offset:3px}
     <p>やさしい：英語の文字と日本語のヒントが出ます。ふつう：英語の文字だけが出ます。むずかしい：音だけで聞き取ります（読む・つづりは長いことば、計算は大きい数やかけ算になります）。5問ぜんぶ1回で正解すると、そのあそびに★がつきます。</p>
     <p>あそびを1回終えるごとに、宝箱からシールが1枚出ます（ぜんぶ1回で正解なら2枚）。シールは43種類で、レア（金色）はおよそ6回に1回、スーパーレア（にじ色）はおよそ30回に1回出ます。シールちょうの各ページ（10枚）の最後の1枚は、かならずレア以上です。同じシールが3枚集まると「しんか」して、絵と英語が変わります（puppy → dog など。しんか後を合わせると、英語のことばは86こ）。しんかできるシールが宝箱から出たときは、そのシールをタップするとしんかします。タップしなかったときは、ずかんでシールをタップするとしんかします。ずかんでシールを押すと、英語で読み上げます。宝箱を開けずにホームへ戻っても、シールはシールちょうに入っています。ずかんができる前の版でもらったシールも、ずかんに入ります。その絵が、しんかしたあとの絵（rocket、unicorn など）にあたるシールは、しんかしたすがたで入ります。</p>
     <p>「かく」は、ペンや指で4本線の上に字を書きます（1ますに1文字）。「できた！」を押すと、書いた字をお手本との形の近さで自動で判定します。書き順は見ていません。左右が反対の字（鏡文字）と、大文字・小文字の取りちがえは通りません（C と c のように形が同じ字は、4本線に対する高さで見分けます）。うまく書けていても「もういちど」になることや、形の似た字が通ることがあります。2回つづけて通らなかった ますには うすいお手本が出て なぞれるようになり、4回で「つぎへ」が出ます。ペンで書いているあいだは、手のひらが画面についても線になりません。</p>
-    <p class="credit">声は、前もって作った合成音声です（通信できないときは、端末の声で読みます）。日本語の声：<a href="https://voicevox.hiroshiba.jp/" target="_blank" rel="noopener">VOICEVOX:No.7</a>（読み聞かせ）。<a href="https://voiceseven.com/" target="_blank" rel="noopener">No.7の利用規約</a>に従い、個人の非商用で使っています。英語の声：Kokoro-82M（Apache License 2.0）。</p>
+    <p class="credit">声は、前もって作った合成音声です（通信できないときは、端末の声で読みます）。日本語の声：<a href="https://voicevox.hiroshiba.jp/" target="_blank" rel="noopener">VOICEVOX:四国めたん</a>。英語の声：Kokoro-82M（Apache License 2.0）。</p>
     <p id="ver" hidden></p>
   </div>
 </section>
@@ -1513,7 +1513,7 @@ function sfx(k){
 //   voice/index.json：{ver:版, packs:{組の名前:[ファイル,版,バイト数]}, clips:{文:[組の名前,はじめのバイト,バイト数,ミリ秒]}}
 //   voice/*.mp3：1文ずつの mp3 をつなげたもの。1文ぶんだけ切り出して鳴らす
 // 音声の作り方・足し方は voice/README.md を見る。
-var VOICE_VER='c43d3972';   // voice/index.json の版（voice/make.py が書きかえる）
+var VOICE_VER='d38243c9';   // voice/index.json の版（voice/make.py が書きかえる）
 var VX=null,vxp=null,PK={},DEC={},decN=[],SRC=[],vEnd=0,gen=0,vBad=0;   // VX：一覧／PK：読みこんだ組／DEC：鳴らせる形にした音声／SRC：いま鳴っているもの／vBad：音の出口が止まっていた回数
 var PRE={listen:['word','phrase','talk'],letter:['abc','word','ja'],number:['num'],write:['abc','word','talk']};   // はじめに読みこむ組（タブごと）
 function noop(){}
@@ -2327,7 +2327,7 @@ try{
 
 <!-- GitHub Pages など、Claudeの外で開いたとき：新しい版へ自動で切りかえる -->
 <script>
-const APP_VER = '20261222-a432e2';
+const APP_VER = '20261222-3f6490';
 const STANDALONE = !window.claude && window.top === window;
 (function(){
   'use strict';
