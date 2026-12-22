@@ -2,7 +2,7 @@
 
 アプリが読み上げる文（約1000）は、すべて前もって合成して `../`（`asobi/voice/`）に入れてある。ことばや文を足す・直すときに、このフォルダの道具で録音も作る。公開ページでは使わない。
 
-- 日本語：VOICEVOX の「No.7（読み聞かせ）」。算数検定アプリ（sansu8）の動画の声と同じ（2026-12-22 に、東北大学の tohoku-f01 から替えた）。
+- 日本語：VOICEVOX の「四国めたん（ノーマル）」。明るく高めの女の人の声。2026-12-22 に、依頼で No.7（読み聞かせ）から替えた。
 - 英語：Kokoro-82M の af_heart。VOICEVOX は英語を読めないので、英語だけ別の声にしている。
 
 ## いつもの使い方
@@ -31,10 +31,15 @@ python asobi/voice/make/make.py --ja           # 日本語を全部作り直す�
 
 ## 日本語の声の直し方（koe.py）
 
-- `SPEED`（速さ。1.0）、`PAUSE`（「、」の間。0.40秒）、`PRAISE`（少し高く明るく読む文）。
-- 文は No.7 が決めた高さを生かし、アクセントの表と合わない所だけを直す（`fix`）。
-- 単語だけのとき（物の名前・数・ほめことば）は、アクセントの表から高さを決める（`word`）。短い語は No.7 にまかせると、「星」が「ほ」だけ高くなる、「救急車」の出だしが裏返る、などが起きるため。
+- `STYLE`・`MODEL`：声の番号と、声のデータのファイル。ほかの声に替えるときは、この2つと、下の高さと速さの値を変え、`--ja` で全部作り直す（20分ほど）。出典の表示も替える。
+- `SLOW`（子音と母音を何倍にのばすか）、`PAUSE`（「、」の間）：速さ。3歳ごろ向けに、もとの声よりゆっくりにしている。
+- `LOW`・`HIGH`・`END`・`TOP`：単語だけのときの高さ（Hz）。声によって合う高さがちがう。
+- `PRAISE`：少し高く明るく読む文。
+- 文は、声が決めた高さを生かし、アクセントの表と合わない所だけを直す（`fix`）。
+- 単語だけのとき（物の名前・数・ほめことば）は、アクセントの表から高さを決める（`word`）。短い語は声にまかせると、「星」「椅子」「いち」などの高低が逆になることがあるため。
 - 名前を言うときは、はじめの音を息だけにしない（きつね、した など）。
+- 1音だけ（イ、ヌ、「き！」など）は、「〜から始まるのは」と読ませて、はじめの1音を切り出す（`single`）。1音だけを読ませると、息だけのささやき声になる音があるため。
+- この声は、文のはじめの「う・い・え・ふ」などが、まれに消える（「うえ」が「え」に聞こえる）。作るたびに拍ごとの大きさを調べ（`ring`）、消えかけた拍があれば、長さや高さを少し変えて鳴るものをえらぶ（`revive`）。`make.py` の終わりに「消えかけた拍を直した」と出るのは、そのしらせ。「消えかけている拍がある」と出たら直っていないので、読みの書き方を変える（例：上は「うウェ」）。
 
 ## 中のファイル
 
@@ -61,7 +66,7 @@ R=https://github.com/VOICEVOX
 curl -sfLO $R/voicevox_core/releases/download/0.16.4/voicevox_core-0.16.4-cp310-abi3-manylinux_2_34_x86_64.whl
 pip install ./voicevox_core-0.16.4-cp310-abi3-manylinux_2_34_x86_64.whl
 curl -sfL $R/onnxruntime-builder/releases/download/voicevox_onnxruntime-1.17.3/voicevox_onnxruntime-linux-x64-1.17.3.tgz | tar xz -C ort
-curl -sfL -o vvms/6.vvm $R/voicevox_vvm/releases/download/0.16.4/6.vvm
+curl -sfL -o vvms/0.vvm $R/voicevox_vvm/releases/download/0.16.4/0.vvm      # 四国めたんは 0.vvm（No.7 は 6.vvm）
 
 # 英語の声（英語を足す・直すときだけ。約330MB。場所を変えるときは環境変数 KOKORO_DIR で渡す）
 pip install onnx onnxruntime
@@ -74,5 +79,5 @@ cp x/*/package/voices/af_heart.bin /home/claude/tts/kokoro/
 
 ## 声の利用条件（消さない）
 
-- VOICEVOX「No.7」：個人の非商用なら、「VOICEVOX:No.7」と出典を出せば使える。売る・仕事で使うなどのときは、先に No.7製作委員会（https://voiceseven.com/）に確かめる。アプリの「おとなの方へ」（`.credit`）に出典を出している。`../` の録音をほかで使うときも同じ条件に従う。規約の一覧：https://github.com/VOICEVOX/voicevox_vvm の `TERMS.txt`
+- VOICEVOX「四国めたん」：「VOICEVOX:四国めたん」と出典を出せば使える。くわしい規約：https://zunko.jp/con_ongen_kiyaku.html 。アプリの「おとなの方へ」（`.credit`）に出典を出している。`../` の録音をほかで使うときも同じ条件に従う。声ごとの規約の一覧：https://github.com/VOICEVOX/voicevox_vvm の `TERMS.txt`
 - Kokoro-82M：Apache License 2.0。同じ所に名前を出している。
