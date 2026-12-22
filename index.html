@@ -143,6 +143,8 @@ button:disabled{cursor:default}
 .g-l{margin:0;font-size:15px;font-weight:700;color:var(--sun-deep)}
 .g-t{margin:2px 0 0;font-size:clamp(20px,4.2vw,24px);font-weight:900;line-height:1.45}
 .g-s{margin:2px 0 0;font-size:15px;font-weight:700;color:var(--muted)}
+.g-rare{margin:6px 0 0;font-size:16px;font-weight:800;color:#b45309}
+.g-rare b{font-size:1.15em}
 .r-note{margin:16px 0 0;font-size:16px;font-weight:700;color:var(--warn)}
 .btn-go{
   display:flex;align-items:center;justify-content:center;gap:10px;width:100%;min-height:68px;margin-top:22px;
@@ -927,7 +929,7 @@ const store = {
 };
 /* Claudeの外（iPadのSafariなど）で ひらいたとき：この端末の中だけに保存する */
 const STANDALONE = !window.claude && window.top === window;
-const APP_VER = '20261221-5df5b8';
+const APP_VER = '20261222-0f09a8';
 document.documentElement.dataset.ver = APP_VER;
 
 /* ===== データの整え（共有データはそのまま信用しない） ===== */
@@ -1194,10 +1196,17 @@ function zukanCounts(k){
   return m;
 }
 /* 出るカード：ノーマル約80%・レア約17%・スーパーレア約3%。ページの最後の1まいはレア以上。まだ持っていないキャラが出やすい（アルバムは1人ずつ別） */
-function pickCard(k, nth, batch){
+/* やることが多いリストほど、レアが出やすい（3こまでは ふだんどおり。1こ増えるごとに レア＋3%・スーパーレア＋1%） */
+const RARE_FROM = 3, RARE_BASE = { s: 0.03, r: 0.17 }, RARE_STEP = { s: 0.01, r: 0.03 }, RARE_MAX = { s: 0.10, r: 0.40 };
+function rareOdds(nTasks){
+  const x = Math.max(0, Math.floor(Number(nTasks) || 0) - RARE_FROM);
+  return { s: Math.min(RARE_MAX.s, RARE_BASE.s + RARE_STEP.s * x), r: Math.min(RARE_MAX.r, RARE_BASE.r + RARE_STEP.r * x) };
+}
+const pct = v => Math.round(v * 100);
+function pickCard(k, nth, batch, nTasks){
   batch = batch || [];
-  const x = Math.random();
-  let tier = x < 0.03 ? 's' : x < 0.2 ? 'r' : 'n';
+  const x = Math.random(), od = rareOdds(nTasks);
+  let tier = x < od.s ? 's' : x < od.s + od.r ? 'r' : 'n';
   if (nth % S.settings.cardSize === 0 && tier === 'n') tier = 'r';
   const owned = zukanCounts(k);
   for (const id of batch) owned[id] = (owned[id] || 0) + 1;
@@ -2061,7 +2070,7 @@ function viewReady(k){
     <p class="r-goal">${IC.clock}<span>${goal}</span></p>
     ${l.mode === 'clock' ? `<p class="r-left" data-live="left">${readyLeft(l)}</p>` : ''}
     ${tasks.length ? `<ol class="r-list">${tasks.map(t => `<li><span class="r-ti" aria-hidden="true">${esc(t.icon)}</span><span>${esc(t.text)}</span></li>`).join('')}</ol>` : '<p class="empty">やることが まだ ありません。<br>おうちの ひとに いれて もらおう。</p>'}
-    <div class="r-gift">${IC.gift}<div><p class="g-l">じかんないに ぜんぶ できたら</p><p class="g-t">${l.reward ? esc(l.reward) : 'キャラクターカードが もらえるよ'}</p>${l.reward ? `<p class="g-s">＋ キャラクターカード${S.settings.bonusMode === 'cards' ? '' : ' 1まい'}（レアが でるかも！）</p>` : ''}</div></div>
+    <div class="r-gift">${IC.gift}<div><p class="g-l">じかんないに ぜんぶ できたら</p><p class="g-t">${l.reward ? esc(l.reward) : 'キャラクターカードが もらえるよ'}</p>${l.reward ? `<p class="g-s">＋ キャラクターカード${S.settings.bonusMode === 'cards' ? '' : ' 1まい'}（レアが でるかも！）</p>` : ''}${tasks.length > RARE_FROM ? `<p class="g-rare">★ やることが <b>${tasks.length}こ</b> あるから、レアが でやすいよ！</p>` : ''}</div></div>
     ${readyBonus(l)}
     ${act && act.listId !== l.id ? `<p class="r-note">いま「${esc(act.listName)}」の とちゅうです</p>` : ''}
     <button class="btn-go big" data-act="start"${tasks.length ? '' : ' disabled'}>よーい スタート！</button>
@@ -2421,6 +2430,7 @@ function viewSettings(){
       <div class="field"><label class="lab" for="cardReward">ページがいっぱいになったときのごほうび（空欄でもかまいません）</label>
         <input class="input" id="cardReward" data-field="cardReward" value="${esc(st.cardReward)}" maxlength="60" placeholder="例：こうえんで ピクニック"></div>
       ${isDuo() ? '<p class="tip">アルバムは1人ずつ別々です。ページの枚数とごほうびは2人で同じです。</p>' : ''}
+      <p class="tip">やることの数が多いリストほど、レアカードが出やすくなります。${RARE_FROM}こまではレア${pct(RARE_BASE.r)}%・スーパーレア${pct(RARE_BASE.s)}%で、1こ増えるごとにレア＋${pct(RARE_STEP.r)}%・スーパーレア＋${pct(RARE_STEP.s)}%（例：5こ＝レア${pct(rareOdds(5).r)}%・スーパーレア${pct(rareOdds(5).s)}%、7こ＝レア${pct(rareOdds(7).r)}%・スーパーレア${pct(rareOdds(7).s)}%）。いちばん高くてレア${pct(RARE_MAX.r)}%・スーパーレア${pct(RARE_MAX.s)}%です。子どもの画面では、はじめる前に「レアが でやすいよ！」と出ます。</p>
     </div>
     ${bonusPanel()}
     <h2>時間が少なくなったときの音</h2>
@@ -2945,7 +2955,7 @@ function finishSession(k, s){
     s.stars = starsAt(s, s.finishedAt);
     const n = s.bonus && s.bonus.m === 'cards' ? Math.max(1, s.stars) : 1, base = cardList(k).length;
     s.cards = [];
-    for (let i = 0; i < n; i++) s.cards.push(pickCard(k, base + i + 1, s.cards));
+    for (let i = 0; i < n; i++) s.cards.push(pickCard(k, base + i + 1, s.cards, s.tasks.length));
     s.card = s.cards[0];
   }
   s.updatedAt = now();
