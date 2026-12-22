@@ -227,7 +227,7 @@ button:focus-visible{outline:4px solid var(--blue);outline-offset:3px}
     <button id="reset" class="pill">シールを さいしょから</button>
     <p>こたえの絵をタップします。まちがえても、正解するまで選びなおせます。ことば・えいごは問題を声で読み上げます。ひよこの吹き出しを押すと、もういちど聞けます。</p>
     <p>おわるとシールが1まい（チャレンジは2まい）もらえます。シールは30種類で、レア（金色）はおよそ6回に1回、スーパーレア（にじ色）はおよそ30回に1回出ます。同じシールが3まい集まると、ずかんで「しんか」できます。</p>
-    <p class="credit">日本語の声：<a href="https://voicevox.hiroshiba.jp/" target="_blank" rel="noopener">VOICEVOX:四国めたん</a>（<a href="https://zunko.jp/con_ongen_kiyaku.html" target="_blank" rel="noopener">利用規約</a>）。英語の声：Kokoro-82M（Apache License 2.0）。どちらも前もって作った合成音声で、通信できないときは端末の声で読みます。</p>
+    <p class="credit">日本語の声：<a href="https://voicevox.hiroshiba.jp/nemo/" target="_blank" rel="noopener">VOICEVOX Nemo</a>（男性3。<a href="https://voicevox.hiroshiba.jp/nemo/term/" target="_blank" rel="noopener">利用規約</a>）。英語の声：Kokoro-82M（am_puck。Apache License 2.0）。どちらも前もって作った合成音声で、通信できないときは端末の声で読みます。</p>
     <p id="ver" hidden></p>
   </div>
 </section>
@@ -1033,7 +1033,7 @@ function sfx(k){
 /* ---- こえ ---- */
 // 読み上げる文（KK.allLines）は、すべて前もって録音して voice/ に入れてある。ふだんはそれを鳴らす。
 // 録音を鳴らせないとき（読みこみが間に合わない・通信できない など）だけ、端末の声で読む（speakDevice）。
-var VOICE='index-221e635f.json';   // 録音の目次（voice/ の中のファイル名）。録音を作り直すと変わる
+var VOICE='index-5ca3ec4a.json';   // 録音の目次（voice/ の中のファイル名）。録音を作り直すと変わる
 var SLOW=2500;               // 録音の用意を待つ時間（ミリ秒）。これをすぎたら端末の声で読む
 var gen=0;                   // いまの読み上げの番号。変わったら、前の読み上げは続けない
 var REC={idx:null,ready:null,packs:{},bufs:{},keys:[],srcs:[],on:false,end:0};   // on：録音を鳴らしている、end：鳴りおわる時刻
@@ -1425,7 +1425,7 @@ try{
 
 <!-- GitHub Pages など、Claudeの外で開いたとき：新しい版へ自動で切りかえる -->
 <script>
-const APP_VER = '20261222-eb243d';
+const APP_VER = '20261222-5f0e1a';
 const STANDALONE = !window.claude && window.top === window;
 (function(){
   'use strict';
