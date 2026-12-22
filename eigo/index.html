@@ -1513,7 +1513,7 @@ function sfx(k){
 //   voice/index.json：{ver:版, packs:{組の名前:[ファイル,版,バイト数]}, clips:{文:[組の名前,はじめのバイト,バイト数,ミリ秒]}}
 //   voice/*.mp3：1文ずつの mp3 をつなげたもの。1文ぶんだけ切り出して鳴らす
 // 音声の作り方・足し方は voice/README.md を見る。
-var VOICE_VER='e96930af';   // voice/index.json の版（voice/make.py が書きかえる）
+var VOICE_VER='c43d3972';   // voice/index.json の版（voice/make.py が書きかえる）
 var VX=null,vxp=null,PK={},DEC={},decN=[],SRC=[],vEnd=0,gen=0,vBad=0;   // VX：一覧／PK：読みこんだ組／DEC：鳴らせる形にした音声／SRC：いま鳴っているもの／vBad：音の出口が止まっていた回数
 var PRE={listen:['word','phrase','talk'],letter:['abc','word','ja'],number:['num'],write:['abc','word','talk']};   // はじめに読みこむ組（タブごと）
 function noop(){}
@@ -2327,7 +2327,7 @@ try{
 
 <!-- GitHub Pages など、Claudeの外で開いたとき：新しい版へ自動で切りかえる -->
 <script>
-const APP_VER = '20261222-4ea5e7';
+const APP_VER = '20261222-a432e2';
 const STANDALONE = !window.claude && window.top === window;
 (function(){
   'use strict';
