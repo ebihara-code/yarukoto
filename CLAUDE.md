@@ -42,8 +42,9 @@ iPadOS 18 のiPadではClaudeのアーティファクトが開けないため、
 
 `kiroku/` には、アプリを使った日時と時間をGoogleスプレッドシートに送るしくみと、その設定のページが入っている：https://ebihara-code.github.io/yarukoto/kiroku/
 
-- チェックリスト・asobi・eigo・sansu8（別のリポジトリ）が、設定した端末でだけ `kiroku/kiroku.js` を読みこむ。直すときは `kiroku/CLAUDE.md` を見る。
-- 送り先のURLは端末の localStorage（`kiroku:` のキー）にだけ入れ、リポジトリには書かない。
+- チェックリスト・asobi・eigo・sansu8（別のリポジトリ）は、Claudeの外で開くと `kiroku/kiroku.js?v=<APP_VER>` を読みこむ。送るのは iPad（ホーム画面のアプリも）と、設定のページで送り先を保存した端末だけ（kiroku.js が決める）。直すときは `kiroku/CLAUDE.md` を見る。
+- 送り先のURLは `kiroku/kiroku.js` の `BUILTIN` に組みこんである（GitHubで公開されるが、記録を書きこめるだけで読めない）。ホーム画面のアプリは Safari と保存場所が別で、端末ごとの設定がとどかないため（2026-12-23）。
+- kiroku.js を直したら、4つのアプリの `APP_VER` も上げる（iPadが読みこみなおして、新しい kiroku.js を使うように）。
 
 ## asobi フォルダ（別のアプリ）
 

@@ -1,6 +1,9 @@
 /* アプリの利用記録（kiroku.js）
    アプリを使った時間を数えて、Googleスプレッドシートの受け口（GAS のウェブアプリ）へ送る。
-   - kiroku/ のページで送り先をこの端末に保存したときだけ動く（localStorage の kiroku:url）。送り先は GitHub には載せない。
+   - 送り先は下の BUILTIN（アプリに組みこんだ受け口のURL）。送るのは iPad で開いたときだけ（ホーム画面のアイコンから開いたアプリも）。
+     ホーム画面のアプリは Safari と保存場所が別なので、Safari での設定がとどかない。そのため送り先を組みこんでいる（2026-12-23）。
+   - kiroku/ のページで送り先をこの端末に保存したとき（localStorage の kiroku:url）は、iPad でなくても、そちらに送る。
+   - localStorage の kiroku:off が '1' の端末は送らない（kiroku/ のページの「この端末の記録をとめる」）。
    - 数えるのは、画面が見えていて、最後にさわってから30秒のあいだ。考えて止まっていても、5分以内にまたさわれば、その間も数える。
      アプリが KIROKU_HOOK.busy() で「使っている」と知らせているあいだ（チェックリストのタイマーなど）も数える。
      KIROKU_HOOK.skip() が true のあいだ（おうちの人の画面）は数えない。KIROKU_HOOK.who() はだれが使っているか（名前の配列）。
@@ -11,11 +14,22 @@
   'use strict';
   if (window.__kiroku) return;
   var W = window, D = document, LS;
-  try { LS = W.localStorage; } catch (e) { return; }
+  try { LS = W.localStorage; } catch (e) { LS = null; }
 
+  var BUILTIN = '';   // 受け口のURL（https://script.google.com/macros/s/…/exec）
   var URL_RE = /^https:\/\/script\.google\.com\/(?:a\/macros\/[A-Za-z0-9.\-]+|macros)\/s\/[A-Za-z0-9_\-]+\/exec$/;
-  var url = get('kiroku:url');
-  if (!url || !URL_RE.test(url)) return;
+  var ua = navigator.userAgent || '';
+  var isPad = /iPad/.test(ua) || (/Macintosh/.test(ua) && navigator.maxTouchPoints > 1);
+  var local = get('kiroku:url');
+  if (!(local && URL_RE.test(local))) local = null;
+  var off = get('kiroku:off') === '1';
+  var url = local || (isPad && URL_RE.test(BUILTIN) ? BUILTIN : null);
+  W.KIROKU_STATUS = { builtin: URL_RE.test(BUILTIN), builtinUrl: URL_RE.test(BUILTIN) ? BUILTIN : '', local: !!local, isPad: isPad, off: off, sending: !!url && !off };
+
+  var me = D.currentScript;
+  var appAttr = me && me.getAttribute('data-app');
+  if (appAttr === 'none') return;   // 設定のページ：ようすを知らせるだけ
+  if (off || !url || !LS) return;
 
   var NAMES = {
     yarukoto: 'やることチェックリスト',
@@ -23,11 +37,10 @@
     eigo: 'えいご あそび',
     sansu8: 'さんすうけんてい 8きゅう'
   };
-  var me = D.currentScript;
-  var app = (me && me.getAttribute('data-app')) || guess();
+  var app = appAttr || guess();
   if (!app || !/^[a-z0-9_-]{1,20}$/.test(app)) return;
   var name = NAMES[app] || app;
-  var dev = String(get('kiroku:dev') || '').slice(0, 20);
+  var dev = String(get('kiroku:dev') || (local ? '' : 'iPad')).slice(0, 20);
   var KEY = 'kiroku:s:' + app, QKEY = 'kiroku:q';
 
   var TICK = 1000;          // 数える間かく
@@ -43,7 +56,7 @@
   var lastTick = now(), lastTouch = -Infinity, pending = 0, lastSend = -Infinity, lastSave = 0, sentKey = '';
 
   function now() { return Date.now(); }
-  function get(k) { try { return LS.getItem(k); } catch (e) { return null; } }
+  function get(k) { try { return LS ? LS.getItem(k) : null; } catch (e) { return null; } }
   function put(k, v) { try { LS.setItem(k, v); } catch (e) {} }
   function guess() {
     var p = location.pathname;

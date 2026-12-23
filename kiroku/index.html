@@ -38,6 +38,7 @@
   .state { display: flex; gap: 10px; align-items: flex-start; }
   .dot { flex: none; width: 12px; height: 12px; border-radius: 50%; margin-top: 8px; background: #bdc1c6; }
   .dot.on { background: #34a853; box-shadow: 0 0 0 4px #e6f4ea; }
+  #hereUrl { flex: 1 1 260px; width: auto; font-size: .85rem; }
   #qrBox { margin-top: 14px; padding: 14px; border: 1px dashed #bdc1c6; border-radius: 12px; display: flex; gap: 18px; flex-wrap: wrap; align-items: center; }
   #qr { flex: none; width: 240px; height: 240px; }
   #qr svg { width: 100%; height: 100%; display: block; }
@@ -74,6 +75,13 @@
       <button id="hereTest" type="button">つながりを確かめる</button>
       <button id="hereStop" type="button">この端末の記録をとめる</button>
     </div>
+    <div id="hereBtns2" class="row" hidden>
+      <button id="hereResume" type="button">この端末の記録を再開する</button>
+    </div>
+    <div id="hereUrlBox" hidden>
+      <p class="small">この端末に保存した送り先のURL</p>
+      <div class="row"><input id="hereUrl" type="url" readonly aria-label="送り先のURL"><button id="hereCopy" type="button">コピー</button></div>
+    </div>
     <p id="hereMsg" class="msg" role="status"></p>
   </section>
 
@@ -93,13 +101,14 @@
       <li><b>ウェブアプリにする</b>
         右上の「デプロイ」→「新しいデプロイ」を押し、「種類の選択」の歯車から「ウェブアプリ」を選びます。「次のユーザーとして実行」は「自分」、「アクセスできるユーザー」は「全員」にして「デプロイ」を押します。出てきたウェブアプリのURL（/exec で終わるもの）をコピーします。</li>
       <li><b>URLをここにはりつける</b>
+        つながるかを確かめます。iPadのアプリには、このURLをClaudeに伝えて組みこんでもらいます（ホーム画面のアイコンから開くアプリにも届くように）。
         <input id="pcUrl" type="url" inputmode="url" autocomplete="off" placeholder="https://script.google.com/macros/s/…/exec">
         <p id="pcMsg" class="msg" role="status"></p>
         <div id="qrBox" hidden>
           <div id="qr" aria-label="iPadで読みとるQRコード"></div>
           <div class="txt">
-            <p>iPadのカメラでこのQRコードを読みとり、出てきたリンクを押してSafariで開きます。開いたページで「この端末で記録を始める」を押せば、設定は終わりです。</p>
-            <p class="small">カメラを使わないときは、このリンクをiPadで開いてください（AirDropやメールで送れます）。<br><a id="qrLink" href="#"></a></p>
+            <p>iPad以外の端末（スマホなど）からも記録を送りたいときは、その端末のカメラでこのQRコードを読みとり、開いたページで「この端末で記録を始める」を押します。</p>
+            <p class="small">カメラを使わないときは、このリンクをその端末で開いてください。<br><a id="qrLink" href="#"></a></p>
           </div>
         </div></li>
       <li><b>記録を見る</b>
@@ -112,7 +121,8 @@
   <section class="card">
     <h2>記録のしくみ</h2>
     <ul class="how">
-      <li>記録を送るのは、このページで設定した端末だけです。送り先のURLはその端末の中にだけ保存され、GitHubには載りません。</li>
+      <li>記録を送るのはiPadだけです。ホーム画面のアイコンから開いたアプリも送ります。iPad以外の端末は、このページで設定したときだけ送ります。</li>
+      <li>送り先のURLはアプリに組みこまれていて、GitHubで公開されています。URLを知っていても、記録を書きこむことができるだけで、読むことはできません。</li>
       <li>数えるのは、アプリの画面が出ていて、さわっている時間です。さわらずに30秒たつと止まります。5分以内にまたさわれば、考えていたあいだも数えます。やることチェックリストは、タイマーが動いているあいだも数えます。</li>
       <li>10分以上あいだがあくと、べつの回として新しい行になります。</li>
       <li>記録するアプリ：やることチェックリスト、かず・ことば・えいご あそび、えいご あそび、さんすうけんてい 8きゅう</li>
@@ -179,34 +189,80 @@
   }
 
   /* ===== この端末 ===== */
+  // アプリと同じ kiroku.js を読み、組みこんだ送り先があるか・iPadかを知る（古い写しを読まないよう、毎回とりにいく）
+  var kLoaded = false;
+  (function () {
+    var ks = document.createElement('script');
+    ks.src = 'kiroku.js?t=' + Date.now();
+    ks.setAttribute('data-app', 'none');
+    ks.onload = ks.onerror = function () { kLoaded = true; renderHere(); };
+    document.head.appendChild(ks);
+  })();
+  function status() {
+    var S = window.KIROKU_STATUS || { isPad: guessDev() === 'iPad' };
+    var local = get('kiroku:url');
+    if (!(local && URL_RE.test(local))) local = null;
+    var off = get('kiroku:off') === '1';
+    var builtinUrl = S.builtinUrl && URL_RE.test(S.builtinUrl) ? S.builtinUrl : null;
+    var url = local || (S.isPad ? builtinUrl : null);
+    return { local: local, off: off, isPad: !!S.isPad, builtin: !!builtinUrl, url: url, sending: !!url && !off, dev: get('kiroku:dev') || (local ? '' : 'iPad') };
+  }
   function renderHere() {
-    var url = get('kiroku:url'), dev = get('kiroku:dev') || '';
-    var on = !!(url && URL_RE.test(url));
-    $('hereDot').className = 'dot' + (on ? ' on' : '');
-    $('hereText').textContent = on
-      ? 'この端末は、アプリを使った記録をスプレッドシートに送っています（端末の名前：' + (dev || '名前なし') + '）。'
-      : 'この端末からは、まだ記録を送っていません。';
-    $('hereBtns').hidden = !on;
-    return on;
+    var st = status(), text;
+    $('hereUrlBox').hidden = !st.local;
+    $('hereUrl').value = st.local || '';
+    if (!kLoaded) {
+      $('hereDot').className = 'dot';
+      $('hereText').textContent = 'ようすを確かめています…';
+      $('hereBtns').hidden = $('hereBtns2').hidden = true;
+      return false;
+    }
+    if (st.off) text = 'この端末からは、記録を送らない設定にしています。';
+    else if (st.local) text = 'この端末は、このページで設定した送り先に記録を送っています（端末の名前：' + (st.dev || '名前なし') + '）。';
+    else if (st.sending) text = 'iPadなので、アプリに組みこんだ送り先に記録を送っています。ホーム画面のアイコンから開いたアプリも送ります。';
+    else if (!st.builtin) text = 'アプリにはまだ送り先が組みこまれていません。この端末からも、まだ記録を送っていません。';
+    else text = 'この端末からは、記録を送っていません（送るのはiPadだけです）。';
+    $('hereDot').className = 'dot' + (st.sending ? ' on' : '');
+    $('hereText').textContent = text;
+    $('hereBtns').hidden = !st.sending;
+    $('hereBtns2').hidden = !st.off;
+    return st.sending;
   }
   $('hereTest').addEventListener('click', function () {
-    var url = get('kiroku:url'), dev = get('kiroku:dev') || guessDev();
-    if (!url) return;
+    var st = status(), dev = st.dev || guessDev();
+    if (!st.url) return;
     var b = this;
     b.disabled = true;
     say($('hereMsg'), 'たしかめています…', 'wait');
-    testConn(url, dev).then(function (r) {
+    testConn(st.url, dev).then(function (r) {
       b.disabled = false;
       say($('hereMsg'), r.ok ? okText(r, dev) : why(r), r.ok ? 'ok' : 'ng');
     });
   });
   $('hereStop').addEventListener('click', function () {
     if (!confirm('この端末から記録を送るのをやめますか？\nスプレッドシートの記録は消えません。')) return;
-    var ks = [];
-    try { for (var i = 0; i < localStorage.length; i++) { var k = localStorage.key(i); if (k && k.indexOf('kiroku:') === 0) ks.push(k); } } catch (e) {}
-    ks.forEach(function (k) { try { localStorage.removeItem(k); } catch (e) {} });
+    put('kiroku:off', '1');
     renderHere();
-    say($('hereMsg'), 'この端末の記録をとめました。', 'ok');
+    say($('hereMsg'), 'この端末の記録をとめました。ホーム画面のアイコンから開くアプリは、Safariとは保存場所が別なので、このボタンではとまりません。', 'ok');
+  });
+  $('hereCopy').addEventListener('click', function () {
+    var el = $('hereUrl'), text = el.value;
+    function done(ok) { say($('hereMsg'), ok ? '送り先のURLをコピーしました。' : 'コピーできませんでした。枠の中のURLを長押しして、全部えらんでコピーしてください。', ok ? 'ok' : 'ng'); }
+    function legacy() {
+      el.focus(); el.select();
+      try { el.setSelectionRange(0, text.length); } catch (e) {}
+      var ok = false;
+      try { ok = document.execCommand('copy'); } catch (e) { ok = false; }
+      done(ok);
+    }
+    if (!text) return;
+    if (navigator.clipboard && navigator.clipboard.writeText) navigator.clipboard.writeText(text).then(function () { done(true); }, legacy);
+    else legacy();
+  });
+  $('hereResume').addEventListener('click', function () {
+    try { localStorage.removeItem('kiroku:off'); } catch (e) {}
+    renderHere();
+    say($('hereMsg'), 'この端末の記録を再開しました。', 'ok');
   });
 
   /* ===== QRコードから開いたとき（#u=送り先） ===== */
@@ -224,6 +280,7 @@
   function saveJoin(dev) {
     var ok = put('kiroku:url', joinUrl) && put('kiroku:dev', dev);
     if (ok) {
+      try { localStorage.removeItem('kiroku:off'); } catch (e) {}
       try { history.replaceState(null, '', location.pathname); } catch (e) {}
       renderHere();
     }

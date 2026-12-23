@@ -941,7 +941,7 @@ const store = {
 };
 /* Claudeの外（iPadのSafariなど）で ひらいたとき：この端末の中だけに保存する */
 const STANDALONE = !window.claude && window.top === window;
-const APP_VER = '20261222-26bf47';
+const APP_VER = '20261223-02fef1';
 document.documentElement.dataset.ver = APP_VER;
 
 /* ===== データの整え（共有データはそのまま信用しない） ===== */
@@ -3422,7 +3422,7 @@ if (STANDALONE && /^https?:$/.test(location.protocol)) {
   window.addEventListener('pageshow', e => { if (e.persisted) updCheck(); });
 }
 
-/* ===== 利用記録（kiroku/ で送り先を設定した端末だけ。くわしくは kiroku/CLAUDE.md） ===== */
+/* ===== 利用記録（kiroku.js が、iPad のときと送り先を設定した端末のときだけ送る。くわしくは kiroku/CLAUDE.md） ===== */
 window.KIROKU_HOOK = {
   busy: () => counting.size > 0 || kidIds().some(k => { const s = P(k).view === 'run' && activeSession(k); return !!s && now() < s.deadline + 60000; }),
   who: () => isDuo() ? kidIds().filter(k => P(k).view !== 'home').map(kidName) : [kidName('k1')],
@@ -3430,13 +3430,11 @@ window.KIROKU_HOOK = {
 };
 if (STANDALONE) {
   try {
-    if (localStorage.getItem('kiroku:url')) {
-      const ks = document.createElement('script');
-      ks.src = '/yarukoto/kiroku/kiroku.js';
-      ks.async = true;
-      ks.dataset.app = 'yarukoto';
-      document.head.appendChild(ks);
-    }
+    const ks = document.createElement('script');
+    ks.src = '/yarukoto/kiroku/kiroku.js?v=' + APP_VER;
+    ks.async = true;
+    ks.dataset.app = 'yarukoto';
+    document.head.appendChild(ks);
   } catch (e) {}
 }
 

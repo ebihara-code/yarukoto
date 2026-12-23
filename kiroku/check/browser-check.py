@@ -2,7 +2,9 @@
 # yarukoto と sansu8 のリポジトリ（同じフォルダにならべておく）をローカルで出して、Playwright と Chrome で確かめる。
 #   A. kiroku.js：時計を進めながら、さわる・止まる・考える・閉じる・読みこみなおす・送れない を再現し、送った中身と端末の状態を見る
 #   B. 設定のページ：URLをはりつける → QRコード（読みとって中身を確かめる）→ iPadでリンクを開いて始める、まちがいの知らせ
-#   C. 4つのアプリ：設定した端末だけ kiroku.js を読みこんで、そのアプリの名前で送る。チェックリストのタイマー・だれ・設定画面
+#   A2. 組みこんだ送り先（BUILTIN）：iPad（ホーム画面のアプリも）だけ送る。設定した送り先が先、とめた端末は送らない
+#   C. 4つのアプリ：kiroku.js を版つきで読みこみ、送る端末だけそのアプリの名前で送る。チェックリストのタイマー・だれ・設定画面
+# kiroku.js はリポジトリのものを、BUILTIN の行だけ点検用の値にかえて出す（リポジトリに入れた値に左右されないように）。
 # GAS（script.google.com）への通信はすべてここで受けて、外には出さない。
 import functools, http.server, json, os, re, shutil, sys, tempfile, threading, urllib.parse
 from datetime import datetime, timezone, timedelta
@@ -36,9 +38,16 @@ threading.Thread(target=httpd.serve_forever, daemon=True).start()
 BASE = f'http://127.0.0.1:{httpd.server_address[1]}'
 
 GAS = 'https://script.google.com/macros/s/AKfycbTEST_id-123/exec'
+GAS_B = 'https://script.google.com/macros/s/AKfycbBUILTIN_id-456/exec'
+KJS_PATH = os.path.join(YARUKOTO, 'kiroku', 'kiroku.js')
+BUILTIN_RE = re.compile(r"^  var BUILTIN = '([^']*)';", re.M)
+KJS_RE = re.compile(r'^https?://[^/]+/yarukoto/kiroku/kiroku\.js(\?.*)?$')
 JST = timezone(timedelta(hours=9))
 T0 = datetime(2026, 12, 21, 18, 0, tzinfo=JST)
 IPAD_UA = 'Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/18.7 Safari/605.1.15'
+IPAD_HOME_UA = 'Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/605.1.15 (KHTML, like Gecko)'
+IPAD_OLD_UA = 'Mozilla/5.0 (iPad; CPU OS 12_5_7 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/12.1.2 Mobile/15E148 Safari/604.1'
+IPHONE_UA = 'Mozilla/5.0 (iPhone; CPU iPhone OS 18_7 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/18.7 Mobile/15E148 Safari/604.1'
 fails = checks = 0
 
 
@@ -48,6 +57,22 @@ def ok(cond, msg):
     if not cond:
         fails += 1
         print('  NG:', msg)
+
+
+def use_kjs(ctx, builtin=''):
+    src = open(KJS_PATH, encoding='utf-8').read()
+    body, n = BUILTIN_RE.subn(f"  var BUILTIN = '{builtin}';", src)
+    assert n == 1, 'kiroku.js に BUILTIN の行がない'
+    ctx.route(KJS_RE, lambda r, q: r.fulfill(status=200, content_type='application/javascript; charset=utf-8', body=body))
+
+
+def mtp_js(n):
+    return f"Object.defineProperty(navigator, 'maxTouchPoints', {{ configurable: true, get: () => {n} }});"
+
+
+def app_ver(path):
+    m = re.search(r"^const APP_VER = '([^']+)';$", open(path, encoding='utf-8').read(), re.M)
+    return m.group(1) if m else None
 
 
 def launch(p):
@@ -74,12 +99,20 @@ def touch(page):
 
 
 # ======================= A. kiroku.js =======================
-def tracker_ctx(p, conf=True, url=GAS):
+def tracker_ctx(p, conf=True, url=GAS, ua=None, mtp=None, builtin='', off=False, dev='iPad'):
     b = launch(p)
-    ctx = b.new_context(viewport={'width': 820, 'height': 1180}, has_touch=True, locale='ja-JP', timezone_id='Asia/Tokyo')
+    kw = dict(viewport={'width': 820, 'height': 1180}, has_touch=True, locale='ja-JP', timezone_id='Asia/Tokyo')
+    if ua:
+        kw['user_agent'] = ua
+    ctx = b.new_context(**kw)
+    use_kjs(ctx, builtin)
     init = VIS
+    if mtp is not None:
+        init = mtp_js(mtp) + init
     if conf:
-        init = f"localStorage.setItem('kiroku:url', {json.dumps(url)}); localStorage.setItem('kiroku:dev', 'iPad');" + VIS
+        init = f"localStorage.setItem('kiroku:url', {json.dumps(url)}); localStorage.setItem('kiroku:dev', {json.dumps(dev)});" + init
+    if off:
+        init = "localStorage.setItem('kiroku:off', '1');" + init
     ctx.add_init_script(init)
     posts, state = [], {'offline': False}
 
@@ -233,20 +266,60 @@ def check_tracker(p):
         ok(page.evaluate("() => window.__kiroku === undefined") and posts == [], label + '：動かない・送らない')
         b.close()
 
+    print('A2. 組みこんだ送り先')
+    m = BUILTIN_RE.search(open(KJS_PATH, encoding='utf-8').read())
+    ok(m is not None and (m.group(1) == '' or re.fullmatch(r'https://script\.google\.com/(?:a/macros/[A-Za-z0-9.\-]+|macros)/s/[A-Za-z0-9_\-]+/exec', m.group(1))),
+       f'リポジトリの BUILTIN は空か受け口のURL：{m and m.group(1)!r}')
+    cases = [
+        ('iPad（ホーム画面のアプリ）', dict(conf=False, ua=IPAD_HOME_UA, mtp=5), GAS_B, GAS_B, 'iPad'),
+        ('iPad（Safari）', dict(conf=False, ua=IPAD_UA, mtp=5), GAS_B, GAS_B, 'iPad'),
+        ('iPad（UAに iPad）', dict(conf=False, ua=IPAD_OLD_UA, mtp=5), GAS_B, GAS_B, 'iPad'),
+        ('iPad で、このページの設定あり', dict(conf=True, ua=IPAD_UA, mtp=5, dev='リビングのiPad'), GAS_B, GAS, 'リビングのiPad'),
+        ('パソコンで、このページの設定あり', dict(conf=True, dev='パソコン'), GAS_B, GAS, 'パソコン'),
+        ('iPad（組みこみなし）', dict(conf=False, ua=IPAD_UA, mtp=5), '', None, None),
+        ('iPad でとめた', dict(conf=False, ua=IPAD_HOME_UA, mtp=5, off=True), GAS_B, None, None),
+        ('iPad で設定あり・とめた', dict(conf=True, ua=IPAD_UA, mtp=5, off=True), GAS_B, None, None),
+        ('Mac（タッチなし）', dict(conf=False, ua=IPAD_UA, mtp=0), GAS_B, None, None),
+        ('iPhone', dict(conf=False, ua=IPHONE_UA, mtp=5), GAS_B, None, None),
+        ('パソコン（設定なし）', dict(conf=False), GAS_B, None, None),
+    ]
+    for label, kw, builtin, want_url, want_dev in cases:
+        b, page, posts, state, errors = tracker_ctx(p, builtin=builtin, **kw)
+        page.clock.install(time=T0)
+        page.goto(BASE + '/harness/')
+        touch(page)
+        for _ in range(3):
+            run(page, 10)
+            touch(page)
+        run(page, 30)
+        st = page.evaluate("() => window.KIROKU_STATUS")
+        if want_url:
+            ok(len(posts) >= 1 and all(x['url'] == want_url for x in posts) and posts[-1]['body']['dev'] == want_dev
+               and posts[-1]['body']['app'] == 'eigo' and st['sending'] is True, f'{label}：送る {posts[-1:]} {st}')
+        else:
+            ok(posts == [] and page.evaluate("() => window.__kiroku === undefined") and st['sending'] is False, f'{label}：送らない {posts[-1:]} {st}')
+        ok(errors == [], f'{label}：ページのエラーなし {errors}')
+        b.close()
+
 
 # ======================= B. 設定のページ =======================
-def setup_ctx(p, mode, ua=None, touch_dev=False, w=1280, h=900):
+def setup_ctx(p, mode, ua=None, touch_dev=False, w=1280, h=900, builtin='', init=''):
     b = launch(p)
     kw = dict(viewport={'width': w, 'height': h}, locale='ja-JP', timezone_id='Asia/Tokyo', has_touch=touch_dev)
     if ua:
         kw['user_agent'] = ua
     ctx = b.new_context(**kw)
+    ctx.grant_permissions(['clipboard-read', 'clipboard-write'])
+    use_kjs(ctx, builtin)
     if touch_dev:
-        ctx.add_init_script("Object.defineProperty(navigator, 'maxTouchPoints', { get: () => 5 });")
+        ctx.add_init_script(mtp_js(5))
+    if init:
+        ctx.add_init_script(init)
     calls = []
 
     def handle(route, request):
         q = urllib.parse.parse_qs(urllib.parse.urlparse(request.url).query)
+        q['_url'] = request.url.split('?')[0]
         calls.append(q)
         cb = (q.get('cb') or [''])[0]
         m = mode['m']
@@ -263,6 +336,11 @@ def setup_ctx(p, mode, ua=None, touch_dev=False, w=1280, h=900):
     errs = []
     page.on('pageerror', lambda e: errs.append(str(e)))
     return b, page, calls, errs
+
+
+def here_ready(page):
+    page.wait_for_function("() => !/確かめています/.test(document.getElementById('hereText').textContent)", timeout=5000)
+    return page.inner_text('#hereText')
 
 
 def decode_qr(png):
@@ -284,7 +362,8 @@ def check_setup_page(p):
     page.wait_for_function("() => document.getElementById('gas').value.startsWith('/**')")
     gas = page.eval_on_selector('#gas', 'e => e.value')
     ok('function setup()' in gas and 'function doPost(e)' in gas, 'Apps Script のコードが出る')
-    ok('まだ記録を送っていません' in page.inner_text('#hereText') and page.is_hidden('#join'), 'この端末：まだ')
+    t = here_ready(page)
+    ok('組みこまれていません' in t and 'まだ記録を送っていません' in t and page.is_hidden('#join') and page.is_hidden('#hereUrlBox'), 'この端末：まだ ' + t)
     page.fill('#pcUrl', 'https://example.com/foo')
     ok('はりつけてください' in page.inner_text('#pcMsg') and page.is_hidden('#qrBox'), 'ちがうURL')
     page.fill('#pcUrl', G.replace('/exec', '/dev'))
@@ -316,14 +395,48 @@ def check_setup_page(p):
     page.wait_for_function("() => /設定できました/.test(document.getElementById('joinMsg').textContent)", timeout=5000)
     st = page.evaluate("() => [localStorage.getItem('kiroku:url'), localStorage.getItem('kiroku:dev'), location.hash]")
     ok(st == [G, 'iPad', ''], f'保存してURLの#をけす {st}')
-    ok('送っています' in page.inner_text('#hereText') and calls[-1]['dev'] == ['iPad'], 'この端末：送っている')
+    ok('設定した送り先に記録を送っています' in here_ready(page) and calls[-1]['dev'] == ['iPad'], 'この端末：送っている')
+    ok(page.is_visible('#hereUrlBox') and page.input_value('#hereUrl') == G, '保存した送り先のURLが出る')
+    page.click('#hereCopy')
+    page.wait_for_function("() => /コピー/.test(document.getElementById('hereMsg').textContent)", timeout=5000)
+    clip = page.evaluate("() => navigator.clipboard.readText()")
+    ok('コピーしました' in page.inner_text('#hereMsg') and clip == G, f'送り先のURLをコピー {clip!r}')
     page.click('#hereTest')
     page.wait_for_function("() => /つながりました/.test(document.getElementById('hereMsg').textContent)", timeout=5000)
+    ok(calls[-1]['_url'] == G, '設定した送り先で確かめる')
     page.once('dialog', lambda d: d.accept())
     page.click('#hereStop')
-    left = page.evaluate("() => Object.keys(localStorage).filter(k => k.startsWith('kiroku:'))")
-    ok(left == [] and 'まだ記録を送っていません' in page.inner_text('#hereText'), f'記録をとめる {left}')
+    ok(page.evaluate("() => localStorage.getItem('kiroku:off')") == '1' and '送らない設定' in page.inner_text('#hereText')
+       and page.is_hidden('#hereBtns') and page.is_visible('#hereResume'), '記録をとめる')
+    ok('ホーム画面' in page.inner_text('#hereMsg'), 'ホーム画面のアプリはとまらないと知らせる')
+    page.reload()
+    ok('送らない設定' in here_ready(page), 'とめたのは読みこみなおしても続く')
+    page.click('#hereResume')
+    ok(page.evaluate("() => localStorage.getItem('kiroku:off')") is None and '設定した送り先に記録を送っています' in page.inner_text('#hereText'), '再開する')
     ok(errs == [], 'エラーなし ' + str(errs))
+    b.close()
+    # 組みこんだ送り先があるとき
+    b, page, calls, errs = setup_ctx(p, {'m': 'ok'}, ua=IPAD_HOME_UA, touch_dev=True, w=820, h=1180, builtin=GAS_B)
+    page.goto(PAGE)
+    ok('iPadなので' in here_ready(page) and page.is_visible('#hereTest') and page.is_hidden('#hereUrlBox'), 'iPad：組みこんだ送り先に送っている')
+    page.click('#hereTest')
+    page.wait_for_function("() => /つながりました/.test(document.getElementById('hereMsg').textContent)", timeout=5000)
+    ok(calls[-1]['_url'] == GAS_B and calls[-1]['dev'] == ['iPad'], f'組みこんだ送り先で確かめる {calls[-1:]}')
+    page.once('dialog', lambda d: d.accept())
+    page.click('#hereStop')
+    ok('送らない設定' in page.inner_text('#hereText') and page.evaluate("() => localStorage.getItem('kiroku:off')") == '1', 'iPad：とめる')
+    ok(errs == [], 'エラーなし ' + str(errs))
+    b.close()
+    b, page, calls, errs = setup_ctx(p, {'m': 'ok'}, builtin=GAS_B)
+    page.goto(PAGE)
+    ok('送るのはiPadだけ' in here_ready(page) and page.is_hidden('#hereBtns'), 'パソコン：送らない')
+    b.close()
+    b, page, calls, errs = setup_ctx(p, {'m': 'ok'}, ua=IPAD_UA, touch_dev=True, w=820, h=1180, builtin=GAS_B,
+                                     init="localStorage.setItem('kiroku:off', '1');")
+    page.goto(want)
+    page.click('#joinGo')
+    page.wait_for_function("() => /設定できました/.test(document.getElementById('joinMsg').textContent)", timeout=5000)
+    ok(page.evaluate("() => localStorage.getItem('kiroku:off')") is None and '設定した送り先' in page.inner_text('#hereText'), 'とめた端末も、QRコードから始めなおせる')
     b.close()
     b, page, calls, errs = setup_ctx(p, {'m': 'setup'}, ua=IPAD_UA, touch_dev=True, w=820, h=1180)
     page.goto(want)
@@ -351,13 +464,22 @@ def check_apps(p):
     else:
         print('  （sansu8 がとなりにないので とばした）')
 
-    def open_app(path, conf):
+    vers = {'yarukoto': app_ver(os.path.join(YARUKOTO, 'index.html')), 'asobi': app_ver(os.path.join(YARUKOTO, 'asobi', 'index.html')),
+            'eigo': app_ver(os.path.join(YARUKOTO, 'eigo', 'index.html')), 'sansu8': app_ver(os.path.join(SANSU8, 'index.html')) if HAS_SANSU else None}
+
+    def open_app(path, conf, builtin='', ua=None, mtp=None):
         b = launch(p)
-        ctx = b.new_context(viewport={'width': 1180, 'height': 820}, has_touch=True, locale='ja-JP', timezone_id='Asia/Tokyo')
+        kw = dict(viewport={'width': 1180, 'height': 820}, has_touch=True, locale='ja-JP', timezone_id='Asia/Tokyo')
+        if ua:
+            kw['user_agent'] = ua
+        ctx = b.new_context(**kw)
+        use_kjs(ctx, builtin)
+        if mtp is not None:
+            ctx.add_init_script(mtp_js(mtp))
         if conf:
             ctx.add_init_script(f"localStorage.setItem('kiroku:url', {json.dumps(GAS)}); localStorage.setItem('kiroku:dev', 'iPad');")
         posts, loaded = [], []
-        ctx.route('https://script.google.com/**', lambda r, q: (posts.append(json.loads(q.post_data)), r.fulfill(status=200, body='{"ok":true}')))
+        ctx.route('https://script.google.com/**', lambda r, q: (posts.append(dict(json.loads(q.post_data), _url=q.url)), r.fulfill(status=200, body='{"ok":true}')))
         ctx.route('**/fonts.g*/**', lambda r, q: r.abort())
         page = ctx.new_page()
         page.on('request', lambda q: loaded.append(q.url) if 'kiroku.js' in q.url else None)
@@ -370,14 +492,30 @@ def check_apps(p):
         return b, page, posts, loaded, errs
 
     for path, app, name in apps:
+        kurl = '/yarukoto/kiroku/kiroku.js?v=' + str(vers[app])
         b, page, posts, loaded, errs = open_app(path, False)
         touch(page)
         run(page, 40)
-        ok(loaded == [] and posts == [] and page.evaluate("() => window.__kiroku === undefined"), f'{app} 設定なし：読みこまない')
+        ok(len(loaded) == 1 and loaded[0].endswith(kurl) and posts == [] and page.evaluate("() => window.__kiroku === undefined"),
+           f'{app} パソコン・設定なし：読みこむが送らない {loaded}')
         ok(errs == [], f'{app} 設定なしでもエラーなし {errs}')
         b.close()
+        b, page, posts, loaded, errs = open_app(path, False, builtin=GAS_B, ua=IPAD_HOME_UA, mtp=5)
+        for _ in range(4):
+            touch(page)
+            run(page, 10)
+        ok(len(posts) >= 1 and all(x['_url'] == GAS_B for x in posts) and posts[-1]['app'] == app and posts[-1]['name'] == name
+           and posts[-1]['dev'] == 'iPad', f'{app} iPadのホーム画面のアプリ：設定なしで送る {posts[-1:]}')
+        ok(errs == [], f'{app} iPad エラーなし {errs}')
+        b.close()
+        b, page, posts, loaded, errs = open_app(path, False, builtin=GAS_B)
+        for _ in range(4):
+            touch(page)
+            run(page, 10)
+        ok(posts == [], f'{app} パソコン：組みこみがあっても送らない')
+        b.close()
         b, page, posts, loaded, errs = open_app(path, True)
-        ok(len(loaded) == 1 and loaded[0].endswith('/yarukoto/kiroku/kiroku.js'), f'{app} 設定あり：読みこむ {loaded}')
+        ok(len(loaded) == 1 and loaded[0].endswith(kurl), f'{app} 設定あり：版つきで読みこむ {loaded}')
         for _ in range(4):
             touch(page)
             run(page, 10)
