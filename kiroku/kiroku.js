@@ -16,7 +16,7 @@
   var W = window, D = document, LS;
   try { LS = W.localStorage; } catch (e) { LS = null; }
 
-  var BUILTIN = '';   // 受け口のURL（https://script.google.com/macros/s/…/exec）
+  var BUILTIN = 'https://script.google.com/macros/s/AKfycbwa0SoLsJcRBZnHK_IMHoukJNWlAly-PoIRSwk1EC-wlpX2p8b6Gz-RC3BMUgF9mI6Agg/exec';   // 受け口のURL（https://script.google.com/macros/s/…/exec）
   var URL_RE = /^https:\/\/script\.google\.com\/(?:a\/macros\/[A-Za-z0-9.\-]+|macros)\/s\/[A-Za-z0-9_\-]+\/exec$/;
   var ua = navigator.userAgent || '';
   var isPad = /iPad/.test(ua) || (/Macintosh/.test(ua) && navigator.maxTouchPoints > 1);
