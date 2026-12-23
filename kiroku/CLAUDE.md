@@ -20,7 +20,7 @@ iPadで使ったアプリの日時と利用時間を、Googleスプレッドシ�
 
 ## アプリ側の読みこみ
 
-- 4つのアプリは、Claudeの外（`STANDALONE`）で `kiroku:url` があるときだけ `/yarukoto/kiroku/kiroku.js` を読みこむ（`data-app` にアプリのID：yarukoto・asobi・eigo・sansu8）。読みこみの場所は「利用記録（」で始まるコメントのところ。消さない。
+- 4つのアプリは、Claudeの外（`STANDALONE`）で `kiroku:url` があるときだけ `/yarukoto/kiroku/kiroku.js` を読みこむ（`data-app` にアプリのID：yarukoto・asobi・eigo・sansu8）。読みこみの場所は「利用記録（」で始まるコメントのところ。消さない。読みこむかどうかはページを開いたときに決まるので、設定する前から開いていたアプリのページは、読みこみなおすまで記録を送らない（設定のページの「設定できました」でそう伝えている）。
 - アプリからの知らせ `window.KIROKU_HOOK`（なくてもよい）：
   - `busy()`：さわっていなくても使っているとき true（チェックリストで、子どもがリストを進めていて時間切れから1分以内）。
   - `who()`：使っている人の名前の配列（チェックリスト：2人のときはホーム以外の画面にいる子、1人のときはその子）。
