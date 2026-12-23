@@ -7,8 +7,9 @@
  * かくしたシート「Claude用」には、Claude の確認表が読むための、さいきん62日の記録（時刻はミリ秒の数）を置く。
  *
  * 設定のしかた：https://ebihara-code.github.io/yarukoto/kiroku/
- *   1. このコードを、スプレッドシートの「拡張機能」→「Apps Script」にはりつけて保存する
- *   2. 上の関数のえらぶ所を「setup」にして「実行」（はじめに許可の画面が出る）
+ *   1. Apps Script（https://script.google.com/）の「新しいプロジェクト」に、このコードをはりつけて保存する
+ *      （スプレッドシートの「拡張機能」→「Apps Script」にはってもよい）
+ *   2. 上の関数のえらぶ所を「setup」にして「実行」（はじめに許可の画面が出る。スプレッドシートのURLは実行ログに出る）
  *   3. 「デプロイ」→「新しいデプロイ」→ 種類「ウェブアプリ」、次のユーザーとして実行「自分」、
  *      アクセスできるユーザー「全員」→「デプロイ」→ 出てきたURLを、設定のページにはりつける
  */
@@ -34,18 +35,26 @@ const KIROKU = {
   JST: 9 * 3600000
 };
 
-/** はじめに1回だけ実行する（もう一度実行しても、記録は消えない） */
+/** はじめに1回だけ実行する（もう一度実行しても、記録は消えない）。
+ *  スプレッドシートの「拡張機能」→「Apps Script」から開いたときは、そのスプレッドシートを使う。
+ *  Apps Script のサイト（script.google.com）の「新しいプロジェクト」で実行したときは、
+ *  スプレッドシート「アプリの利用記録」をマイドライブに作る（URLは下の実行ログに出る）。 */
 function setup() {
-  const ss = SpreadsheetApp.getActiveSpreadsheet();
-  if (!ss) throw new Error('スプレッドシートの「拡張機能」→「Apps Script」から開いたところで実行してください。');
   const props = PropertiesService.getScriptProperties();
+  let ss = SpreadsheetApp.getActiveSpreadsheet();
+  if (!ss) {
+    const id = props.getProperty('SHEET_ID');
+    if (id) {
+      try { ss = SpreadsheetApp.openById(id); } catch (e) { ss = null; }
+    }
+    if (!ss) ss = SpreadsheetApp.create('アプリの利用記録');
+  }
   props.setProperty('SHEET_ID', ss.getId());
   ss.setSpreadsheetTimeZone('Asia/Tokyo');
   try { ss.setSpreadsheetLocale('ja_JP'); } catch (e) { /* そのままでよい */ }
   const sum = ensureSum_(ss);
   ensureLog_(ss);
-  ss.setActiveSheet(sum);
-  ss.moveActiveSheet(1);
+  try { ss.setActiveSheet(sum); ss.moveActiveSheet(1); } catch (e) { /* ならびはそのまま */ }
   ScriptApp.getProjectTriggers().forEach(function (t) {
     if (t.getHandlerFunction() === 'refreshSummary') ScriptApp.deleteTrigger(t);
   });
@@ -53,8 +62,10 @@ function setup() {
   props.deleteProperty('chartSig');
   props.deleteProperty('sumState');
   refresh_(ss);
-  ss.setActiveSheet(sum);
-  ss.toast('準備ができました。つぎは「デプロイ」→「新しいデプロイ」です。', 'アプリの利用記録', 10);
+  try { ss.setActiveSheet(sum); } catch (e) { /* そのまま */ }
+  console.log('準備ができました。スプレッドシート：' + ss.getUrl());
+  console.log('つぎは「デプロイ」→「新しいデプロイ」で、種類を「ウェブアプリ」にします。');
+  try { ss.toast('準備ができました。つぎは「デプロイ」→「新しいデプロイ」です。', 'アプリの利用記録', 10); } catch (e) { /* 画面がないとき */ }
 }
 
 /** アプリからの記録（POST） */

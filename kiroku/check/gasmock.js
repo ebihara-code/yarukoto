@@ -122,6 +122,7 @@ function makeEnv(opts = {}) {
   class Spreadsheet {
     constructor(name) { this.id = 'ss' + idSeq++; this.name = name; this.sheets = [new Sheet(this, 'シート1')]; this.tz = 'America/New_York'; this.locale = 'en_US'; this.active = this.sheets[0]; this.toasts = []; }
     getId() { return this.id; }
+    getUrl() { return 'https://docs.google.com/spreadsheets/d/' + this.id + '/edit'; }
     getName() { return this.name; }
     getSheetByName(n) { return this.sheets.find(s => s.name === n) || null; }
     getSheets() { return this.sheets.slice(); }
@@ -135,6 +136,9 @@ function makeEnv(opts = {}) {
 
   const ss = new Spreadsheet(opts.name || 'アプリの利用記録');
   env.ss = ss;
+  env.books = { [ss.id]: ss };
+  env.noActive = !!opts.noActive;
+  env.logs = [];
   const props = new Map();
   env.props = props;
   const triggers = [];
@@ -153,11 +157,12 @@ function makeEnv(opts = {}) {
   };
 
   const ctx = {
-    console,
+    console: { log: (...a) => env.logs.push(a.join(' ')), error: (...a) => env.logs.push(a.join(' ')) },
     JSON, Math, Array, Object, String, Number, RegExp, Error, isFinite, isNaN, parseInt, parseFloat,
     SpreadsheetApp: {
       getActiveSpreadsheet: () => (env.noActive ? null : ss),
-      openById: id => { if (id !== ss.id) throw new Error('openById: ' + id); return ss; },
+      openById: id => { if (!env.books[id]) throw new Error('openById: ' + id); return env.books[id]; },
+      create: name => { const b = new Spreadsheet(name); env.books[b.id] = b; env.created = b; return b; },
       BorderStyle: { SOLID: 'SOLID' },
       ProtectionType: { SHEET: 'SHEET' }
     },

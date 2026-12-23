@@ -41,6 +41,28 @@ eq(sumSh.charts.length, 1, '2回目のsetupでもグラフは1つ');
 eq(log.protections.length + sumSh.protections.length, 2, '保護は1つずつ');
 ok(env.ss.toasts.length === 2, 'setupの知らせ');
 
+/* ---------- 1b. Apps Script のサイトの「新しいプロジェクト」で setup（スプレッドシートを作る） ---------- */
+console.log('1b. 新しいプロジェクトで setup');
+{
+  const e2 = makeEnv({ file: FILE, now: jst(2026, 12, 23, 10, 0), noActive: true });
+  e2.ctx.setup();
+  const b = e2.created;
+  ok(!!b && b.getName() === 'アプリの利用記録', 'スプレッドシートを作る');
+  eq(b && b.getSheets().map(x => x.getName()), ['まとめ', '記録', 'Claude用'], '作ったスプレッドシートのシート');
+  eq(e2.props.get('SHEET_ID'), b && b.id, 'そのIDを覚える');
+  ok(e2.logs.some(l => l.includes(b.getUrl())), '実行ログにURLが出る：' + e2.logs.join(' / '));
+  const before = Object.keys(e2.books).length;
+  e2.ctx.setup();
+  eq(Object.keys(e2.books).length, before, 'もう一度 setup しても、新しく作らない');
+  eq(e2.triggers.length, 1, 'トリガーは1つ');
+  const res = JSON.parse(e2.ctx.doPost({ postData: { contents: JSON.stringify({ v: 1, app: 'eigo', name: 'えいご あそび', sid: 'sstandalone001', start: jst(2026, 12, 23, 9, 50), end: jst(2026, 12, 23, 9, 58), act: 400, who: '', dev: 'iPad', st: 'pause', n: 1 }) } }).text);
+  eq(res, { ok: true }, '作ったスプレッドシートに記録できる');
+  eq(b.getSheetByName('記録').getLastRow(), 2, '記録が1行');
+  const t = e2.ctx.doGet({ parameter: { a: 'test', dev: 'iPad', cb: 'cb1' } });
+  ok(t.text.startsWith('cb1({"ok":true,"sheet":"アプリの利用記録"'), '接続テストもそのスプレッドシート');
+  eq(e2.warnings, [], '自動変換の見はり');
+}
+
 /* ---------- 2. 1回ぶんの記録（1分ごとの知らせ・順番の入れかわり・止めた知らせ） ---------- */
 console.log('2. 記録の書きこみ');
 const t0 = jst(2026, 12, 21, 19, 0, 0);
