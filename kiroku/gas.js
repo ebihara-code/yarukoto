@@ -5,6 +5,10 @@
  * 使っているあいだ1分ごとに届く記録を「記録」シートに1回1行で書きこみ、
  * 「まとめ」シートに、きょう・さいきんの記録・この7日間（グラフつき）をまとめる。
  * かくしたシート「Claude用」には、Claude の確認表が読むための、さいきん62日の記録（時刻はミリ秒の数）を置く。
+ * 「バックアップ」シートには、アプリの中の記録（カード・シール・答えの記録など）の控えを置く。
+ * iPadのアプリが自動で送ってくる。アプリと保存場所（ホーム画面のアプリ／Safari）ごとに、1日1行で7日分。
+ * もどすときは、その行の「データ」のセルをコピーして、アプリの「バックアップから もどす」にはりつける。
+ * （この受け口でできるのは書きこむことだけ。控えを外から読み出すことはできない）
  *
  * 設定のしかた：https://ebihara-code.github.io/yarukoto/kiroku/
  *   1. Apps Script（https://script.google.com/）の「新しいプロジェクト」に、このコードをはりつけて保存する
@@ -28,6 +32,20 @@ const KIROKU = {
   CL_HEAD: ['開始', '終了', '利用秒', 'アプリ', 'だれ', '端末', '状態', '最終受信'],
   CL_DAYS: 62,
   CL_MAX: 800,
+  BK: 'バックアップ',
+  BK_NOTE: [
+    'アプリの記録のバックアップ（iPadのアプリから自動で届きます。アプリと開き方ごとに、1日1行で7日分）',
+    'もどしかた：①もどしたい行の「データ」のセルをコピー（右につづきがあるときは、つづきも一緒に）　②iPadでそのアプリを開き「バックアップから もどす」に はりつける'
+  ],
+  BK_HEAD: ['保存した日時', 'アプリ', '開き方', '端末', 'めやす', '大きさ', '（管理用）', '（管理用）', 'データ（もどすときは、ここをコピー）'],
+  BK_W: [130, 200, 150, 80, 220, 70, 60, 60, 320],
+  BK_FIRST: 4,            // 1〜2行めは説明、3行めは見出し、4行めから控え
+  BK_DATA: 9,             // 「データ」の列（つづきは右へ）
+  BK_DAYS: 7,             // アプリ・保存場所ごとに、何日分のこすか
+  BK_ROWS: 120,           // ぜんぶで何行までのこすか
+  BK_STALE: 30,           // 行がいっぱいのとき、この日数より長く届いていない保存場所の行から使う
+  BK_CELL: 45000,         // 1つのセルに入れる文字の数（セルに入るのは5万文字まで）
+  BK_CELLS: 12,           // 1回の控えに使うセルの数の上限
   FONT: 'Noto Sans JP',
   LIVE_MS: 3 * 60 * 1000,   // 「使用中」の知らせが、この時間より前なら、もう使っていないとみなす
   RECENT: 15,
@@ -54,6 +72,7 @@ function setup() {
   try { ss.setSpreadsheetLocale('ja_JP'); } catch (e) { /* そのままでよい */ }
   const sum = ensureSum_(ss);
   ensureLog_(ss);
+  ensureBk_(ss);
   try { ss.setActiveSheet(sum); ss.moveActiveSheet(1); } catch (e) { /* ならびはそのまま */ }
   ScriptApp.getProjectTriggers().forEach(function (t) {
     if (t.getHandlerFunction() === 'refreshSummary') ScriptApp.deleteTrigger(t);
@@ -73,7 +92,8 @@ function doPost(e) {
   let res;
   try {
     const text = e && e.postData && e.postData.contents;
-    res = record_(JSON.parse(text || 'null'));
+    const d = JSON.parse(text || 'null');
+    res = d && d.t === 'bk' ? backup_(d) : record_(d);
   } catch (err) {
     res = { ok: false, err: String((err && err.message) || err) };
   }
@@ -232,6 +252,129 @@ function rowOf_(v, now) {
     v.sid,
     v.n
   ];
+}
+
+/* ===== バックアップ（アプリの中の記録の控え） ===== */
+
+function backup_(d) {
+  const now = Date.now();
+  const v = cleanBk_(d, now);
+  if (!v) return { ok: false, err: 'bad' };
+  const ss = book_();
+  if (!ss) return { ok: false, err: 'setup' };
+  const lock = LockService.getScriptLock();
+  if (!lock.tryLock(20000)) return { ok: false, err: 'busy' };
+  try {
+    const sh = ensureBk_(ss);
+    const first = KIROKU.BK_FIRST, dataCol = KIROKU.BK_DATA;
+    const n = Math.max(sh.getLastRow() - first + 1, 0);
+    // かくした2列（保存場所のしるし・保存した時刻）だけを読んで、書く行を決める
+    const meta = n ? sh.getRange(first, 7, n, 2).getValues() : [];
+    const group = v.app + '|' + v.id, day = dayKey_(v.at);
+    let same = -1, oldest = -1, count = 0;
+    meta.forEach(function (m, i) {
+      if (String(m[0]) !== group) return;
+      const at = Number(m[1]);
+      count++;
+      if (dayKey_(at) === day) same = i;
+      if (oldest < 0 || at < Number(meta[oldest][1])) oldest = i;
+    });
+    let row;
+    if (same >= 0) {
+      if (Number(meta[same][1]) > v.at) return { ok: true, old: true };   // 届く順が入れかわったとき：古いほうは使わない
+      row = first + same;                                                 // 同じ日の控えは、新しいもので上書き
+    } else if (count >= KIROKU.BK_DAYS) {
+      row = first + oldest;                                               // 7日分をこえたら、いちばん古い日の行に上書き
+    } else if (n >= KIROKU.BK_ROWS) {
+      // 行がいっぱい：30日より長く新しい控えが届いていない保存場所（もう使っていないもの）の、いちばん古い行を使う。
+      // さいきんも届いている保存場所の控えは消さない。
+      const newest = {};
+      meta.forEach(function (m) { const g = String(m[0]), at = Number(m[1]); if (!(newest[g] >= at)) newest[g] = at; });
+      let stale = -1;
+      meta.forEach(function (m, i) {
+        if (newest[String(m[0])] >= now - KIROKU.BK_STALE * KIROKU.DAY) return;
+        if (stale < 0 || Number(m[1]) < Number(meta[stale][1])) stale = i;
+      });
+      if (stale >= 0) row = first + stale;
+      else if (count > 0) row = first + oldest;   // ゆずってもらえる行がないとき：自分の、いちばん古い日の行に上書き（いちばん新しい控えは、かならず残す）
+      else return { ok: false, err: 'full' };
+    } else {
+      row = first + n;
+    }
+    const cells = [];
+    const parts = Math.ceil(v.data.length / KIROKU.BK_CELL);
+    for (let i = 0; i < parts; i++) {
+      cells.push('bk' + (i + 1) + 'of' + parts + '.' + v.data.substr(i * KIROKU.BK_CELL, KIROKU.BK_CELL));
+    }
+    const w = dataCol - 1 + parts;
+    if (sh.getMaxColumns() < w) sh.insertColumnsAfter(sh.getMaxColumns(), w - sh.getMaxColumns());
+    if (sh.getMaxRows() < row) sh.insertRowsAfter(sh.getMaxRows(), row - sh.getMaxRows());
+    if (parts > 1) {   // 控えが大きいときだけ、「データ」が右へのびる
+      const head = [];
+      for (let c = dataCol + 1; c <= w; c++) head.push('データのつづき' + (c - dataCol + 1));
+      const hr = sh.getRange(first - 1, dataCol + 1, 1, head.length);
+      hr.setNumberFormat('@').setValues([head]).setFontWeight('bold').setBackground('#e8eef5').setFontColor('#202124');
+      font_(hr);
+      for (let c = dataCol + 1; c <= w; c++) sh.setColumnWidth(c, 160);
+    }
+    const all = sh.getMaxColumns();
+    if (all > w) sh.getRange(row, w + 1, 1, all - w).clearContent();   // 前の控えのつづきが残らないように
+    const line = [new Date(v.at), v.name, v.mode, v.dev, v.sum, Math.ceil(v.data.length * 3 / 4 / 1024) + ' KB', group, v.at].concat(cells);
+    const fmt = ['m/d(ddd) h:mm', '@', '@', '@', '@', '@', '@', '0'];
+    cells.forEach(function () { fmt.push('@'); });
+    const range = sh.getRange(row, 1, 1, w);
+    range.setNumberFormats([fmt]).setValues([line]);
+    range.setWrapStrategy(SpreadsheetApp.WrapStrategy.CLIP);   // 長いデータで行が高くならないように
+    font_(range);
+    // アプリごと・保存場所ごとにまとめて、新しい日を上に
+    const total = Math.max(sh.getLastRow() - first + 1, 0);
+    if (total > 1) {
+      sh.getRange(first, 1, total, all).sort([{ column: 2, ascending: true }, { column: 7, ascending: true }, { column: 8, ascending: false }]);
+    }
+  } finally {
+    lock.releaseLock();
+  }
+  return { ok: true };
+}
+
+function cleanBk_(d, now) {
+  if (!d || typeof d !== 'object' || d.t !== 'bk') return null;
+  const app = String(d.app || ''), id = String(d.id || ''), data = String(d.data || '');
+  if (!/^[a-z0-9_-]{1,20}$/.test(app) || !/^b[a-z0-9]{8,24}$/.test(id)) return null;
+  if (data.length < 16 || data.length > KIROKU.BK_CELL * KIROKU.BK_CELLS || !/^[A-Za-z0-9_-]+$/.test(data)) return null;
+  const at = Number(d.at);
+  if (!isFinite(at) || at < now - 3 * KIROKU.DAY || at > now + 60 * 60000) return null;
+  return {
+    app: app,
+    id: id,
+    at: Math.round(at),
+    data: data,
+    name: clip_(d.name, 30) || app,
+    mode: d.mode === 'home' ? 'ホーム画面のアプリ' : 'ブラウザ（Safariなど）',
+    dev: clip_(d.dev, 20),
+    sum: clip_(d.sum, 60)
+  };
+}
+
+function ensureBk_(ss) {
+  let sh = ss.getSheetByName(KIROKU.BK);
+  const fresh = !sh;
+  if (!sh) sh = ss.insertSheet(KIROKU.BK, ss.getSheets().length);
+  const H = KIROKU.BK_HEAD;
+  const head = sh.getRange(KIROKU.BK_FIRST - 1, 1, 1, H.length);
+  if (fresh || head.getValues()[0].join('|') !== H.join('|')) {
+    const note = sh.getRange(1, 1, 2, 1);
+    note.setNumberFormat('@').setValues([[KIROKU.BK_NOTE[0]], [KIROKU.BK_NOTE[1]]]).setFontColor('#5f6368');
+    font_(note);
+    sh.getRange(1, 1, 1, 1).setFontWeight('bold').setFontColor('#202124');
+    head.setNumberFormat('@').setValues([H]).setFontWeight('bold').setBackground('#e8eef5').setFontColor('#202124');
+    font_(head);
+    sh.setFrozenRows(KIROKU.BK_FIRST - 1);
+    KIROKU.BK_W.forEach(function (w, i) { sh.setColumnWidth(i + 1, w); });
+    sh.hideColumns(7, 2);
+    protect_(sh);
+  }
+  return sh;
 }
 
 /* ===== シートの用意 ===== */

@@ -9,6 +9,7 @@
      KIROKU_HOOK.skip() が true のあいだ（おうちの人の画面）は数えない。KIROKU_HOOK.who() はだれが使っているか（名前の配列）。
    - 10分あいだがあくと、べつの回（スプレッドシートの1行）になる。
    - 使っているあいだは1分ごと、2分さわらなかったときと画面を閉じたときにすぐ送る。送れなかった分は、あとで送りなおす。
+   - 送る端末では、アプリの中の記録のバックアップ（hozon.js）も読みこむ（同じ受け口へ送り、「バックアップ」シートに置く）。
    くわしくは kiroku/CLAUDE.md */
 (function () {
   'use strict';
@@ -242,5 +243,16 @@
   setInterval(flush, 5 * 60000);
   show();
 
-  W.__kiroku = { app: app, name: name, get s() { return s; }, get pending() { return pending; } };
+  W.__kiroku = { app: app, name: name, dev: dev, url: url, get s() { return s; }, get pending() { return pending; } };
+
+  /* ===== アプリの中の記録のバックアップ（hozon.js）：利用記録を送る端末でだけ、同じ版で読みこむ ===== */
+  try {
+    var hsrc = me && me.src ? me.src.replace(/kiroku\.js(\?[^#]*)?$/, 'hozon.js$1') : '';
+    if (hsrc && hsrc !== me.src) {
+      var hs = D.createElement('script');
+      hs.src = hsrc;
+      hs.async = true;
+      (D.head || D.documentElement).appendChild(hs);
+    }
+  } catch (e) { /* バックアップなしで続ける */ }
 })();

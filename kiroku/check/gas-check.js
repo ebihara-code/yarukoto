@@ -18,8 +18,8 @@ const show = grid => grid.map((r, i) => String(i + 1).padStart(2) + ' | ' + r.ma
 console.log('1. setup');
 let env = makeEnv({ file: FILE, now: jst(2026, 12, 21, 19, 0) });
 env.ctx.setup();
-eq(env.ss.getSheets().map(s => s.getName()), ['まとめ', '記録', 'Claude用'], 'シートのならび');
-eq(env.ss.getSheets().map(s => s.isSheetHidden()), [false, false, true], 'Claude用 はかくす');
+eq(env.ss.getSheets().map(s => s.getName()), ['まとめ', '記録', 'バックアップ', 'Claude用'], 'シートのならび');
+eq(env.ss.getSheets().map(s => s.isSheetHidden()), [false, false, false, true], 'Claude用 はかくす');
 eq(env.ss.active.getName(), 'まとめ', 'setup のあとは まとめ を開く');
 eq(env.ss.getSheetByName('Claude用').grid(1, 8)[0], ['開始', '終了', '利用秒', 'アプリ', 'だれ', '端末', '状態', '最終受信'], 'Claude用 の見出し');
 eq(env.triggers.map(t => [t.fn, t.n]), [['refreshSummary', 5]], 'トリガー');
@@ -39,6 +39,7 @@ env.ctx.setup();   // 2回目
 eq(env.triggers.length, 1, '2回目のsetupでもトリガーは1つ');
 eq(sumSh.charts.length, 1, '2回目のsetupでもグラフは1つ');
 eq(log.protections.length + sumSh.protections.length, 2, '保護は1つずつ');
+eq(env.ss.getSheetByName('バックアップ').protections.length, 1, 'バックアップの保護も1つ');
 ok(env.ss.toasts.length === 2, 'setupの知らせ');
 
 /* ---------- 1b. Apps Script のサイトの「新しいプロジェクト」で setup（スプレッドシートを作る） ---------- */
@@ -48,7 +49,7 @@ console.log('1b. 新しいプロジェクトで setup');
   e2.ctx.setup();
   const b = e2.created;
   ok(!!b && b.getName() === 'アプリの利用記録', 'スプレッドシートを作る');
-  eq(b && b.getSheets().map(x => x.getName()), ['まとめ', '記録', 'Claude用'], '作ったスプレッドシートのシート');
+  eq(b && b.getSheets().map(x => x.getName()), ['まとめ', '記録', 'バックアップ', 'Claude用'], '作ったスプレッドシートのシート');
   eq(e2.props.get('SHEET_ID'), b && b.id, 'そのIDを覚える');
   ok(e2.logs.some(l => l.includes(b.getUrl())), '実行ログにURLが出る：' + e2.logs.join(' / '));
   const before = Object.keys(e2.books).length;
@@ -272,6 +273,142 @@ ok(!env.isLocked(), 'ロックは外れている');
 /* ---------- 7. 自動で数に変わる書き方をしていないか ---------- */
 console.log('7. 自動変換の見はり');
 eq(env.warnings, [], '数・時刻に変わるおそれのある文字');
+
+/* ---------- 8. バックアップ（アプリの中の記録の控え） ---------- */
+console.log('8. バックアップ');
+{
+  const e = makeEnv({ file: FILE, now: jst(2026, 12, 30, 18, 0) });
+  e.ctx.setup();
+  // いま使っているスプレッドシート（バックアップのシートがまだない）に、新しい gas.js をはりつけた直後のようす
+  e.ss.sheets.splice(e.ss.sheets.findIndex(x => x.name === 'バックアップ'), 1);
+  eq(e.ss.getSheets().map(x => x.getName()), ['まとめ', '記録', 'Claude用'], '（前の形）バックアップのシートはまだない');
+  const D0 = 'g' + 'H4sIAAAAAAAAA_abc-XYZ_0123456789'.repeat(40);
+  const bk = (o = {}) => Object.assign({ t: 'bk', v: 1, app: 'yarukoto', name: 'やることチェックリスト', id: 'bhome00000001', at: e.now - 5000, mode: 'home', dev: 'iPad', sum: 'カード 15まい・記録 14回（たろう・はな）', data: D0 }, o);
+  const B = () => e.ss.getSheetByName('バックアップ');
+  const rows = () => B().grid(null, 20).slice(3).filter(r => r[6] !== '');
+  const dataOf = r => r.slice(8).filter(x => x !== '').map(x => /^bk(\d+)of(\d+)\.(.+)$/.exec(x)).map(m => m[3]).join('');
+
+  const sumBefore = JSON.stringify(sumGrid(e));
+  eq(post(e, bk()), { ok: true }, '控えを受けとる');
+  eq(e.ss.getSheets().map(x => x.getName()), ['まとめ', '記録', 'Claude用', 'バックアップ'], 'シートは、はじめて届いたときに作る（いちばん後ろ）');
+  eq(B().isSheetHidden(), false, 'バックアップのシートは見える');
+  let g8 = B().grid(null, 9);
+  ok(g8[0][0].startsWith('アプリの記録のバックアップ') && g8[1][0].startsWith('もどしかた'), '1〜2行めは説明');
+  eq(g8[2], ['保存した日時', 'アプリ', '開き方', '端末', 'めやす', '大きさ', '（管理用）', '（管理用）', 'データ（もどすときは、ここをコピー）'], '見出し');
+  eq(B().frozen, 3, '見出しまで固定');
+  eq([...B().hidden].sort(), [7, 8], '管理用の2列はかくす');
+  eq(B().protections.length, 1, '保護（注意が出るだけ）');
+  let r8 = rows();
+  eq(r8.length, 1, '1行');
+  ok(r8[0][0] instanceof Date && r8[0][0].getTime() === e.now - 5000, '保存した日時');
+  eq(r8[0].slice(1, 8), ['やることチェックリスト', 'ホーム画面のアプリ', 'iPad', 'カード 15まい・記録 14回（たろう・はな）', Math.ceil(D0.length * 3 / 4 / 1024) + ' KB', 'yarukoto|bhome00000001', e.now - 5000], '行の中身');
+  eq(r8[0][8], 'bk1of1.' + D0, 'データは1つのセル（頭に bk1of1. が付く）');
+  eq([2, 3, 4, 5, 6, 7, 9].map(c => B().peek(4, c).fmt), ['@', '@', '@', '@', '@', '@', '@'], '文字のセルは書式なしテキスト');
+  eq(B().peek(4, 9).wrapStrategy, 'CLIP', 'データは折り返さない');
+  eq(JSON.stringify(sumGrid(e)), sumBefore, 'まとめは変えない');
+  eq(e.ss.getSheetByName('記録').getLastRow(), 1, '利用記録には書かない');
+
+  // 同じ日：新しいもので上書き。古いものがあとから届いても使わない
+  e.now += 40 * MIN;
+  eq(post(e, bk({ at: e.now - 1000, data: D0 + 'second', sum: 'カード 16まい・記録 15回（たろう・はな）' })), { ok: true }, '同じ日の2回め');
+  r8 = rows();
+  eq([r8.length, dataOf(r8[0]), r8[0][4]], [1, D0 + 'second', 'カード 16まい・記録 15回（たろう・はな）'], '同じ日は上書き（1行のまま）');
+  eq(post(e, bk({ at: e.now - 30 * MIN, data: D0 + 'late' })), { ok: true, old: true }, '古いものがあとから届いた');
+  eq(dataOf(rows()[0]), D0 + 'second', '古いもので上書きしない');
+
+  // 日が変わる：新しい日が上。8日めで、いちばん古い日がなくなる
+  for (let i = 1; i <= 7; i++) {
+    e.now = jst(2026, 12, 30, 18, 0) + i * 86400000;
+    eq(post(e, bk({ at: e.now - 1000, data: D0 + 'day' + i })), { ok: true }, i + '日後');
+  }
+  r8 = rows();
+  eq(r8.length, 7, '7日分だけのこす');
+  eq(r8.map(dataOf), [7, 6, 5, 4, 3, 2, 1].map(i => D0 + 'day' + i), '新しい日が上、12/30 の分はなくなる');
+
+  // ほかのアプリ・ほかの保存場所（Safari）は、別のまとまり
+  eq(post(e, bk({ app: 'eigo', name: 'えいご あそび', id: 'beigo0000001', at: e.now - 900, sum: 'カード 12まい', data: D0 + 'eigo' })), { ok: true }, 'ほかのアプリ');
+  eq(post(e, bk({ id: 'bsafari000001', mode: 'browser', at: e.now - 800, sum: 'カード 0まい・記録 1回', data: D0 + 'safari' })), { ok: true }, 'Safari で開いたとき');
+  e.now += 86400000;
+  eq(post(e, bk({ id: 'bsafari000001', mode: 'browser', at: e.now - 800, sum: 'カード 1まい・記録 2回', data: D0 + 'safari2' })), { ok: true }, 'Safari の2日め');
+  r8 = rows();
+  eq(r8.map(r => [r[1], r[2], dataOf(r).slice(D0.length)]), [
+    ['えいご あそび', 'ホーム画面のアプリ', 'eigo'],
+    ['やることチェックリスト', 'ホーム画面のアプリ', 'day7'], ['やることチェックリスト', 'ホーム画面のアプリ', 'day6'], ['やることチェックリスト', 'ホーム画面のアプリ', 'day5'],
+    ['やることチェックリスト', 'ホーム画面のアプリ', 'day4'], ['やることチェックリスト', 'ホーム画面のアプリ', 'day3'], ['やることチェックリスト', 'ホーム画面のアプリ', 'day2'],
+    ['やることチェックリスト', 'ホーム画面のアプリ', 'day1'],
+    ['やることチェックリスト', 'ブラウザ（Safariなど）', 'safari2'], ['やることチェックリスト', 'ブラウザ（Safariなど）', 'safari']
+  ], 'アプリごと・保存場所ごとにまとまり、その中は新しい日が上');
+  ok(rows().every(r => r[0] instanceof Date && r[0].getTime() === r[7]), 'ならべかえても、日時とデータは同じ行のまま');
+
+  // 大きい控え：セルを分ける（1つのセルは5万文字まで）。次に小さい控えが来たら、つづきのセルは空にする
+  const big = 'g' + Array.from({ length: 100000 }, (_, i) => 'ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789-_'[(i * 7 + (i >> 3)) % 64]).join('');
+  eq(post(e, bk({ app: 'sansu8', name: 'さんすうけんてい 8きゅう', id: 'bsansu000001', at: e.now - 700, sum: '記録 40日ぶん', data: big })), { ok: true }, '大きい控え');
+  let rs = rows().find(r => r[1] === 'さんすうけんてい 8きゅう');
+  eq(rs.slice(8).filter(x => x !== '').map(x => x.slice(0, 7)), ['bk1of3.', 'bk2of3.', 'bk3of3.'], '3つのセルに分ける');
+  ok(rs.slice(8).every(x => x.length <= 50000), 'どのセルも5万文字より短い');
+  eq(dataOf(rs) === big, true, 'つなげると、もとのデータ');
+  eq(B().grid(3, 11)[2].slice(8), ['データ（もどすときは、ここをコピー）', 'データのつづき2', 'データのつづき3'], 'つづきの見出し');
+  eq(post(e, bk({ app: 'sansu8', name: 'さんすうけんてい 8きゅう', id: 'bsansu000001', at: e.now - 600, sum: '記録 40日ぶん', data: D0 + 'small' })), { ok: true }, '同じ日に小さい控え');
+  rs = rows().find(r => r[1] === 'さんすうけんてい 8きゅう');
+  eq(rs.slice(8).filter(x => x !== ''), ['bk1of1.' + D0 + 'small'], '前のつづきは残らない');
+
+  // まちがった知らせは受けとらない
+  const before = JSON.stringify(rows());
+  [
+    ['アプリの名前', { app: 'Bad App' }], ['保存場所のしるし', { id: 'x123' }], ['保存場所のしるし（なし）', { id: '' }],
+    ['データに使えない文字（=）', { data: D0 + '=' }], ['データに使えない文字（+）', { data: '+' + D0 }], ['データに使えない文字（空白）', { data: D0 + ' ' + D0 }],
+    ['データが短い', { data: 'gAAAA' }], ['データがない', { data: '' }], ['データが大きすぎる', { data: 'g' + 'A'.repeat(45000 * 12) }],
+    ['時刻が古い', { at: e.now - 4 * 86400000 }], ['時刻が先すぎる', { at: e.now + 2 * 3600000 }], ['時刻が数でない', { at: 'abc' }]
+  ].forEach(([what, o]) => eq(post(e, bk(o)), { ok: false, err: 'bad' }, 'まちがい：' + what));
+  eq(JSON.stringify(rows()), before, 'まちがった知らせでは、何も変わらない');
+  ok(post(e, Object.assign(bk(), { t: 'xx' })).ok === false, 't が bk でないものは、控えとして受けとらない');
+  eq(JSON.stringify(rows()), before, '（何も変わらない）');
+
+  // 名前・端末・めやすは、式にならない形に直す
+  eq(post(e, bk({ app: 'asobi', name: '=HYPERLINK("x")', id: 'basobi000001', at: e.now - 500, dev: '+iPad', sum: '@シール 5まい', mode: 'zzz', data: D0 })), { ok: true }, '式のような文字');
+  const ra = rows().find(r => r[6] === 'asobi|basobi000001');
+  eq(ra.slice(1, 5), ['HYPERLINK("x")', 'ブラウザ（Safariなど）', 'iPad', 'シール 5まい'], '頭の = + @ は取る／知らない開き方はブラウザ');
+
+  // ロック中は受けとらない／終わったらロックは外れている
+  const lk = e.ctx.LockService.getScriptLock();
+  lk.tryLock(1);
+  eq(post(e, bk({ at: e.now - 400, data: D0 + 'busy' })), { ok: false, err: 'busy' }, 'ほかの書きこみ中');
+  lk.releaseLock();
+  eq(post(e, bk({ at: e.now - 300, data: D0 + 'after' })), { ok: true }, 'そのあとは受けとる');
+  ok(!e.isLocked(), 'ロックは外れている');
+
+  // 利用記録は、これまでどおり
+  eq(post(e, { v: 1, app: 'eigo', name: 'えいご あそび', sid: sid(77), start: e.now - 10 * MIN, end: e.now - 2 * MIN, act: 400, who: '', dev: 'iPad', st: 'pause', n: 3 }), { ok: true }, '利用記録も受けとる');
+  eq(e.ss.getSheetByName('記録').getLastRow(), 2, '利用記録は 記録 のシートへ');
+  eq(e.warnings, [], 'バックアップ：数・時刻・式に変わるおそれのある文字');
+
+  // 行がいっぱいのとき：知らない保存場所の分は受けとらない（前からある控えは消さない）。前からある保存場所は続けられる
+  const f = makeEnv({ file: FILE, now: jst(2026, 12, 30, 18, 0) });
+  f.ctx.setup();
+  const fb = (o) => Object.assign({ t: 'bk', v: 1, app: 'yarukoto', name: 'やることチェックリスト', id: 'bhome00000001', at: f.now - 5000, mode: 'home', dev: 'iPad', sum: 's', data: D0 }, o);
+  eq(post(f, fb({})), { ok: true }, '（いっぱい）本物の控え');
+  for (let i = 0; i < 119; i++) post(f, fb({ id: 'bspam' + String(100000 + i) }));
+  const FB = f.ss.getSheetByName('バックアップ');
+  eq(FB.getLastRow() - 3, 120, '120行まで');
+  eq(post(f, fb({ id: 'bspam999999' })), { ok: false, err: 'full' }, '121こめの保存場所は受けとらない');
+  eq(FB.getLastRow() - 3, 120, '行はふえない');
+  eq(post(f, fb({ at: f.now - 100, data: D0 + 'same' })), { ok: true }, '同じ日の上書きはできる');
+  const live = () => FB.grid(null, 9).slice(3).filter(r => r[6] === 'yarukoto|bhome00000001');
+  const tail = r => r[8].slice(('bk1of1.' + D0).length);
+  eq(live().map(tail), ['same'], '本物の控えは残っている');
+  // いっぱいのあいだも、前からある保存場所は、自分の行に上書きして、いちばん新しい控えを残す
+  for (let d = 1; d <= 29; d++) { f.now = jst(2026, 12, 30, 18, 0) + d * 86400000; eq(post(f, fb({ at: f.now - 1000, data: D0 + 'live' + d })), { ok: true }, 'いっぱいでも受けとる（' + d + '日後）'); }
+  eq(live().map(tail), ['live29'], 'いちばん新しい控えが残る（行はふえない）');
+  eq(FB.getLastRow() - 3, 120, '（行は120のまま）');
+  // 30日たつと、そのあいだ届いていない保存場所の行（いちばん古いもの）をゆずってもらえる
+  for (let d = 30; d <= 35; d++) { f.now = jst(2026, 12, 30, 18, 0) + d * 86400000; post(f, fb({ at: f.now - 1000, data: D0 + 'live' + d })); }
+  eq(live().map(tail), [35, 34, 33, 32, 31, 30, 29].map(d => 'live' + d), '行をゆずってもらって、7日分・新しい順になる');
+  eq(FB.getLastRow() - 3, 120, '行は120のまま');
+  eq(post(f, fb({ id: 'bnewicon0001', at: f.now - 500, data: D0 + 'newicon' })), { ok: true }, '新しい保存場所（アイコンを作りなおしたとき）も、使っていない行に入る');
+  eq(FB.getLastRow() - 3, 120, '（行は120のまま）');
+  eq(live().length, 7, '届きつづけている保存場所の7日分は残る');
+  eq(f.warnings, [], '（いっぱい）自動変換の見はり');
+}
 
 if (process.argv.includes('--show')) console.log('\n--- まとめ（最後のようす） ---\n' + show(sumGrid(env)));
 console.log(fails ? `\n${checks} checks, ${fails} NG` : `ALL OK  (${checks} checks)`);

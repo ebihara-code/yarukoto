@@ -98,6 +98,7 @@
 ## 記録の置き場所
 
 - localStorage のキーは `eigo-v1` の1つだけ（むずかしさ、音のあり・なし、シール `cards`、しんか `evo`、★、開いていたタブ）。前の版の `stickers` は、読みこむときに `cards` へ移す。
+- このキーの中身は、`../kiroku/hozon.js` がスプレッドシートへ自動でバックアップしている（2026-12-30。`../kiroku/CLAUDE.md`）。保存のキーを足した・名前を変えたときは、`../kiroku/hozon.js` の `DEFS` も直す。
 - ebihara-code.github.io の下のページは、すべて同じ localStorage を共有している。このキーの名前は変えない。`ycl:`（チェックリスト）、`kazukatachi-v1`（asobi）、`sansu8.`（算数8級）のキーには触らない。
 - 自動切りかえ用に sessionStorage の `eigo.upd` を使う。
 

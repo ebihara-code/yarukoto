@@ -941,7 +941,7 @@ const store = {
 };
 /* Claudeの外（iPadのSafariなど）で ひらいたとき：この端末の中だけに保存する */
 const STANDALONE = !window.claude && window.top === window;
-const APP_VER = '20261223-0baf4a';
+const APP_VER = '20261230-8dd4bb';
 document.documentElement.dataset.ver = APP_VER;
 
 /* ===== データの整え（共有データはそのまま信用しない） ===== */
@@ -2413,10 +2413,34 @@ const kidSoundPickers = () => isDuo()
       ${soundPicker('alert', '残り5分・1分・30秒の音', k)}`).join('')
   : `${soundPicker('step', '10分ごとの音', 'k1')}
       ${soundPicker('alert', '残り5分・1分・30秒の音', 'k1')}`;
+/* 自動バックアップ（kiroku/hozon.js。利用記録を送る端末＝iPad などで動き、Googleスプレッドシートへ控えを送る）のようす */
+const isHomeApp = () => { try { return navigator.standalone === true || window.matchMedia('(display-mode: standalone)').matches; } catch (e) { return false; } };
+function hozonText(){
+  const H = window.KIROKU_HOZON;
+  if (!H) return 'この端末からは、自動バックアップを送っていません（送るのは、iPadで開いたときです）。';
+  const s = H.status();
+  if (s.ok === 1) return `${kDate(s.okAt)} に、スプレッドシートへ保存しました。`;
+  if (s.ok === 2) return `${kDate(s.okAt)} に、スプレッドシートへ送りました。`;
+  if (s.okAt) return `最後に保存できたのは ${kDate(s.okAt)} です。そのあとの分は、まだ保存できていません。`;
+  if (s.empty) return 'まだ記録がないので、保存していません。';
+  if (!s.lastTry) return 'まだ保存していません。記録が変わると、自動で保存します。';
+  if (s.err === 'net') return 'まだ保存できていません（インターネットにつながっていないようです）。';
+  if (s.err === 'big') return 'まだ保存できていません（記録が大きすぎます）。';
+  return `まだ保存できていません（${kDate(s.lastTry)} に送りましたが、スプレッドシートの側で受けとれませんでした）。`;
+}
 function backupPanel(){
+  const auto = window.KIROKU_HOZON ? `
+      <div class="field"><button class="btn-line" data-act="hozonNow">いますぐバックアップ</button></div>
+      <div class="field"><button class="btn-line" data-act="hozonOpen">スプレッドシートのバックアップから もどす</button>
+        <p class="tip">スプレッドシート「アプリの利用記録」の「バックアップ」シートで、もどしたい日の「データ」のセルをコピーして、はりつけます。</p></div>` : '';
   return `<h2>バックアップ</h2>
     <div class="panel">
-      <p class="tip">設定・記録・カードは、このiPadのSafariの中に保存されています。Safariの「履歴とWebサイトデータを消去」をすると消えてしまうので、ときどきバックアップを保存してください。</p>
+      <p class="tip">設定・記録・カードは、このiPadの中に保存されています。ホーム画面のアイコンから開いたときと、Safariで開いたときとでは、別べつに保存されます。</p>
+      <p class="tip">いま開いているのは：<b>${isHomeApp() ? 'ホーム画面のアプリ' : 'ブラウザ（Safariなど）'}</b></p>
+      <h3 class="kid-h">自動バックアップ（Googleスプレッドシート）</h3>
+      <p class="tip">記録が変わると、30分ほどで自動で保存します（1日1つ、7日分）。</p>
+      <p class="tip" id="hozonState">${esc(hozonText())}</p>${auto}
+      <h3 class="kid-h">ファイルに保存</h3>
       <div class="field"><button class="btn-line" data-act="backupSave">バックアップを保存</button>
         <p class="tip">「ファイル」アプリの「ダウンロード」に保存されます。</p></div>
       <div class="field"><button class="btn-line" data-act="restorePick">バックアップから読み込む</button>
@@ -2469,7 +2493,7 @@ function viewSettings(){
       <li>残り時間が少なくなると、サイレンなどの音と赤い表示でお知らせします。</li>
       <li>実行中の画面の下にある「おうちのひと」を長押しすると、時間の延長・やり直し・中止ができます。</li>
       <li>「つかう子ども」を2人にすると、画面が左右に分かれ、2人が同時に使えます。リスト・タイマー・カードアルバムは1人ずつ別々です。</li>
-      ${STANDALONE ? '<li>設定と記録は、このiPadのSafariの中に保存されます（ほかの端末とは共有されません）。ときどき下の「バックアップを保存」をしてください。</li>' : '<li>設定と記録は、同じClaudeアカウントでこのページを開いた端末どうしで共有されます。</li>'}
+      ${STANDALONE ? '<li>設定と記録は、このiPadの中に保存されます（ほかの端末とは共有されません。ホーム画面のアイコンとSafariでも別べつです）。iPadでは、Googleスプレッドシートへ自動でバックアップします。</li>' : '<li>設定と記録は、同じClaudeアカウントでこのページを開いた端末どうしで共有されます。</li>'}
     </ul>
     ${STANDALONE ? backupPanel() : ''}
     <div class="panel danger-zone"><p>お試しで使った記録やカードを消して、最初からにできます。やることリストの設定は残ります。</p>
@@ -3227,6 +3251,21 @@ const ACT = {
   },
   askReset: () => confirmBox('記録とカードをすべて消しますか？<small>やることリストの設定は残ります。</small>', 'すべて消す', resetAll, true),
   backupSave: () => backupSave(),
+  hozonNow: () => {
+    const H = window.KIROKU_HOZON;
+    if (!H) { toast('この端末からは送れません'); return; }
+    toast('バックアップを送っています…');
+    H.now().then(r => {
+      toast(r.ok ? (r.why === 'blind' ? 'スプレッドシートへ送りました' : 'スプレッドシートへ保存しました')
+        : r.why === 'empty' ? 'まだ記録がありません'
+        : r.why === 'busy' ? 'いま送っているところです'
+        : r.why === 'net' ? '送れませんでした（インターネットを確かめてください）'
+        : '保存できませんでした');
+      const el = document.getElementById('hozonState');
+      if (el) el.textContent = hozonText();
+    });
+  },
+  hozonOpen: () => { const H = window.KIROKU_HOZON; if (H) H.open(); else toast('この端末では使えません'); },
   restorePick: () => { const f = document.getElementById('restoreFile'); if (f) { f.value = ''; f.click(); } }
 };
 const runAct = (el, e) => { const fn = ACT[el.dataset.act]; if (fn) fn(el, e); };

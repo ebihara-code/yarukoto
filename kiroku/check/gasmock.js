@@ -83,6 +83,33 @@ function makeEnv(opts = {}) {
     setVerticalAlignment(v) { return this.each(x => { x.valign = v; }); }
     setFontFamily(f) { return this.each(x => { x.font = f; }); }
     setWrap(b) { return this.each(x => { x.wrap = b; }); }
+    setWrapStrategy(w) { if (!['CLIP', 'WRAP', 'OVERFLOW'].includes(w)) throw new Error('setWrapStrategy'); return this.each(x => { x.wrapStrategy = w; }); }
+    // 範囲の中の行を、列（シートの左からの番号）の順にならべかえる。値も書式も一緒に動く。空のセルは最後。
+    sort(spec) {
+      const specs = (Array.isArray(spec) ? spec : [spec]).map(x => (typeof x === 'number' ? { column: x, ascending: true } : x));
+      specs.forEach(x => { if (!Number.isInteger(x.column) || x.column < this.c || x.column > this.c + this.w - 1) throw new Error('sort: 列が範囲の外 ' + x.column); });
+      const rows = [];
+      for (let i = 0; i < this.h; i++) { const row = []; for (let j = 0; j < this.w; j++) row.push(this.sh.cells.get(this.sh.key(this.r + i, this.c + j))); rows.push(row); }
+      const val = (row, col) => { const x = row[col - this.c]; const v = x ? x.v : ''; return v instanceof Date ? v.getTime() : v; };
+      const rank = v => (v === '' || v == null ? 2 : (typeof v === 'number' ? 0 : 1));   // 数 → 文字 → 空
+      const cmp = (a, b) => (a < b ? -1 : a > b ? 1 : 0);
+      const idx = rows.map((_, i) => i);
+      idx.sort((p, q) => {
+        for (const sp of specs) {
+          const a = val(rows[p], sp.column), b = val(rows[q], sp.column);
+          const ra = rank(a), rb = rank(b);
+          if (ra === 2 || rb === 2) { if (ra !== rb) return ra - rb; continue; }
+          const d = ra !== rb ? ra - rb : cmp(a, b);
+          if (d) return sp.ascending === false ? -d : d;
+        }
+        return p - q;
+      });
+      for (let i = 0; i < this.h; i++) for (let j = 0; j < this.w; j++) {
+        const k = this.sh.key(this.r + i, this.c + j), x = rows[idx[i]][j];
+        if (x) this.sh.cells.set(k, x); else this.sh.cells.delete(k);
+      }
+      return this;
+    }
     setBorder(t, l, b, r, v, h, color, style) {
       if (arguments.length !== 6 && arguments.length !== 8) throw new Error('setBorder の引数の数');
       return this.each(x => { x.border = t ? (color + '/' + style) : null; });
@@ -164,6 +191,7 @@ function makeEnv(opts = {}) {
       openById: id => { if (!env.books[id]) throw new Error('openById: ' + id); return env.books[id]; },
       create: name => { const b = new Spreadsheet(name); env.books[b.id] = b; env.created = b; return b; },
       BorderStyle: { SOLID: 'SOLID' },
+      WrapStrategy: { CLIP: 'CLIP', WRAP: 'WRAP', OVERFLOW: 'OVERFLOW' },
       ProtectionType: { SHEET: 'SHEET' }
     },
     PropertiesService: {

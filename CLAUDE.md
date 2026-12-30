@@ -44,7 +44,8 @@ iPadOS 18 のiPadではClaudeのアーティファクトが開けないため、
 
 - チェックリスト・asobi・eigo・sansu8（別のリポジトリ）は、Claudeの外で開くと `kiroku/kiroku.js?v=<APP_VER>` を読みこむ。送るのは iPad（ホーム画面のアプリも）と、設定のページで送り先を保存した端末だけ（kiroku.js が決める）。直すときは `kiroku/CLAUDE.md` を見る。
 - 送り先のURLは `kiroku/kiroku.js` の `BUILTIN` に組みこんである（GitHubで公開されるが、記録を書きこめるだけで読めない）。ホーム画面のアプリは Safari と保存場所が別で、端末ごとの設定がとどかないため（2026-12-23）。
-- kiroku.js を直したら、4つのアプリの `APP_VER` も上げる（iPadが読みこみなおして、新しい kiroku.js を使うように）。
+- kiroku.js か hozon.js を直したら、4つのアプリの `APP_VER` も上げる（iPadが読みこみなおして、新しい kiroku.js・hozon.js を使うように）。
+- `kiroku/hozon.js`（2026-12-30）：アプリの中の記録（チェックリストは `ycl:` のキーぜんぶ）のバックアップを、同じスプレッドシートの「バックアップ」シートへ自動で送る。もどすときは、シートの「データ」のセルをコピーして、設定の「スプレッドシートのバックアップから もどす」にはりつける。localStorage のキーを足した・名前を変えたときは、`kiroku/hozon.js` の `DEFS` も合わせる。設定の「バックアップ」の `hozonText`・`hozonNow`・`hozonOpen` は `window.KIROKU_HOZON` を使う。
 
 ## asobi フォルダ（別のアプリ）
 

@@ -59,6 +59,10 @@ def ok(cond, msg):
         print('  NG:', msg)
 
 
+def is_bk(body):
+    return isinstance(body, dict) and body.get('t') == 'bk'
+
+
 def use_kjs(ctx, builtin=''):
     src = open(KJS_PATH, encoding='utf-8').read()
     body, n = BUILTIN_RE.subn(f"  var BUILTIN = '{builtin}';", src)
@@ -120,7 +124,11 @@ def tracker_ctx(p, conf=True, url=GAS, ua=None, mtp=None, builtin='', off=False,
         if state['offline']:
             route.abort()
             return
-        posts.append({'method': request.method, 'url': request.url, 'body': json.loads(request.post_data or 'null')})
+        body = json.loads(request.post_data or 'null')
+        if is_bk(body):   # バックアップ（hozon.js）の知らせは、hozon-check.py で見る
+            route.fulfill(status=200, content_type='application/json', body='{"ok":true}')
+            return
+        posts.append({'method': request.method, 'url': request.url, 'body': body})
         route.fulfill(status=200, content_type='application/json', body='{"ok":true}')
     ctx.route('https://script.google.com/**', handle)
     page = ctx.new_page()
@@ -479,7 +487,7 @@ def check_apps(p):
         if conf:
             ctx.add_init_script(f"localStorage.setItem('kiroku:url', {json.dumps(GAS)}); localStorage.setItem('kiroku:dev', 'iPad');")
         posts, loaded = [], []
-        ctx.route('https://script.google.com/**', lambda r, q: (posts.append(dict(json.loads(q.post_data), _url=q.url)), r.fulfill(status=200, body='{"ok":true}')))
+        ctx.route('https://script.google.com/**', lambda r, q: (None if is_bk(json.loads(q.post_data)) else posts.append(dict(json.loads(q.post_data), _url=q.url)), r.fulfill(status=200, body='{"ok":true}')))
         ctx.route('**/fonts.g*/**', lambda r, q: r.abort())
         page = ctx.new_page()
         page.on('request', lambda q: loaded.append(q.url) if 'kiroku.js' in q.url else None)
