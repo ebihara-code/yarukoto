@@ -19,7 +19,7 @@ SR = 24000                      # Kokoro の周波数
 TARGET = -17.0                  # 聞こえの大きさ（LUFS）。asobi の声・算数アプリの動画とそろえてある
 PEAK = 10 ** (-1.5 / 20)        # いちばん大きい所
 KBPS = 64                       # mp3 の細かさ
-ORDER = ['common', 'ja', 'abc', 'word', 'num', 'math', 'talk', 'phrase', 'sticker']
+ORDER = ['common', 'ja', 'abc', 'word', 'num', 'math', 'talk', 'phrase', 'sticker', 'chat']
 FILES = {
     'kokoro-v1_0.pth': 'https://github.com/remsky/Kokoro-FastAPI/releases/download/v0.1.4/kokoro-v1_0.pth',
     'config.json': 'https://github.com/remsky/Kokoro-FastAPI/releases/download/v0.1.4/config.json',
@@ -35,6 +35,7 @@ MAKE = {
     'seq': [('Listen.', .62), ('Listen.', .66), ('Look.', .62), ('Okay.', .64)],
     'spell': [('Listen.', .64), ('Listen.', .68), ('Look.', .64), ('Okay.', .66)],
     'sent': [('Listen.', .64), ('Listen.', .68), ('Look.', .64), ('Okay.', .66)],
+    'line': [('Listen.', .74), ('Okay.', .74), ('Look.', .72), ('Listen.', .78), ('Yes.', .74), ('Listen.', .68)],
     'praise': [('Yes!', .82), ('Wow!', .82), ('Hooray!', .82), ('Listen!', .82)],
     'math': [('', .68), ('', .72), ('', .64), ('', .6)],
 }

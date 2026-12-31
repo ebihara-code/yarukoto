@@ -1,10 +1,12 @@
 // 問題の点検用：全18種類×3レベルの問題を大量に作り、「正解がちょうど1つ」になっているかを、出題側とは別に書いたきまりで確かめる
 // 「かく」の4種類は、書かせる字・文がレベルのきまりどおりか と、手書きの判定（HW）が 正しい字を通し・ちがう字を通さないか を確かめる
+// 「はなす」は、会話の形（5つの やりとり・答えのカード・日本語の訳）と、聞き取りの型の ことばに 読みがあるか（ear/ear.json）を確かめる
 // 読み上げる文に、ぜんぶ音声（voice/）があるかも確かめる
 // つかい方： node eigo/check.js eigo/index.html   （最後に ALL OK と出ればよい。公開ページでは使わない）
 const fs=require('fs');
 const html=fs.readFileSync(process.argv[2],'utf8');
 new Function(html.match(/<script id="logic">([\s\S]*?)<\/script>/)[1])();
+new Function(html.match(/<script id="talk-logic">([\s\S]*?)<\/script>/)[1])();
 const K=globalThis.EG, N=+process.argv[3]||6000, SAID={};
 const eq=(a,b)=>JSON.stringify(a)===JSON.stringify(b);
 const uniq=a=>new Set(a).size===a.length;
@@ -485,6 +487,32 @@ for(const t of K.TYPES) for(const lv of [1,2,3]){
   }
 }
 for(const k in stats){const s=stats[k]; if(s.mode.size){console.log(k.padEnd(10),'書きかた',[...s.mode].join('/').padEnd(6),' 種類',String(s.uniq.size).padStart(5));continue;} console.log(k.padEnd(10),'選択肢',[...s.opts].join('/'),' 正解位置',Object.keys(s.pos).sort().map(p=>Math.round(s.pos[p]/N*100)+'%').join(' '),' 種類',String(s.uniq.size).padStart(5),s.retry?(' 作り直し '+s.retry):'');}
+// はなす：会話の形と、聞き取り（ear/）の用意
+{
+  const path=require('path'), dir=path.join(path.dirname(path.resolve(process.argv[2])),'ear'), J=JSON.parse(fs.readFileSync(path.join(dir,'ear.json'),'utf8')), tb=(m,x)=>{ if(bad<15)console.log('NG talk:',m,x||''); bad++; };
+  const ear=require(path.join(dir,'ear.js')); ear.setLex(J); const seen={}, lines=new Set(), W=new Set();
+  const plain=t=>t.replace(/[.,!?]/g,'').toLowerCase();
+  for(const ty of K.TALKS.concat('mix')) for(const lv of [1,2,3]) for(let i=0;i<3000;i++){
+    const now=new Date(Date.UTC(2026,0,1)+i*9.7*3600e3), S=K.talk.make(ty,lv,now), k=ty+lv; if(S.turns.length!==5) tb('やりとりが5つでない',k);
+    const qs=S.turns.map(q=>q.q+(typeof q.ans==='number'?q.opts[q.ans].s:'')); if(ty!=='shop'&&!uniq(qs)) tb('同じ しつもんが2回',k+' '+qs);
+    for(const q of S.turns){
+      (seen[k]=seen[k]||new Set()).add(q.q); if(!K.talk.ja(q.q)) tb('日本語がない',q.q); if(!(q.opts.length>=1&&q.opts.length<=3)) tb('カードの数',q.q);
+      if(typeof q.ans==='number'&&!q.opts[q.ans]) tb('正しい答えがない',q.q); if(!q.say&&!q.free&&q.ans===undefined) tb('ans がない',q.q);
+      const all=q.opts.concat(q.more||[]); if(!uniq(all.map(o=>o.s))) tb('同じ答え',q.q+all.map(o=>o.s));
+      if(q.q==='What day is it today?'&&q.opts[q.ans].s!=="It's "+['Sunday','Monday','Tuesday','Wednesday','Thursday','Friday','Saturday'][now.getDay()]+'.') tb('曜日',String(now));
+      if(q.q==='What month is it now?'&&q.opts[q.ans].s!=="It's "+['January','February','March','April','May','June','July','August','September','October','November','December'][now.getMonth()]+'.') tb('月',String(now));
+      if(/^How many .+\?$/.test(q.q)&&q.pic&&q.pic.k==='rep'&&['','One.','Two.','Three.','Four.','Five.','Six.'][q.pic.n]!==q.opts[q.ans].s) tb('数',q.q);
+      if(/^Is it an? .+, or an? .+\?$/.test(q.q)&&!(q.pic&&q.opts.every(o=>q.q.includes(plain(o.s).replace(/^it's /,''))))) tb('どっち',q.q);
+      for(const o of all){
+        if(!o.v||!o.j||!o.r) tb('答えの中身',o.s); o.r.forEach(r=>{ if(!K.talk.ja(r)) tb('へんじの日本語がない',r); }); if(q.free) continue;
+        const h=o.h; if(!h) tb('型がない',o.s); let G; try{ G=ear.graph(h); }catch(e){ tb(e.message,h); continue; } if(!G.fin.length||G.n<1) tb('型がおかしい',h);
+        // お手本の言いかたが、型の言いかたに ふくまれているか
+        if(!lines.has(o.s+'|'+h)){ lines.add(o.s+'|'+h); const forms=[[]]; let F=['']; for(const t of h.toLowerCase().match(/\[[^\]]*\]|\S+/g)){ const b=t[0]==='[', a=(b?t.slice(1,-1):t).split('/').map(x=>x.replace(/_/g,' ')); F=F.flatMap(f=>(b?[f]:[]).concat(a.map(x=>(f+' '+x).trim()))); } if(!F.includes(plain(o.s))) tb('お手本が型に合わない',o.s+' ← '+h); }
+      }
+    }
+  }
+  console.log('はなす'.padEnd(7),'しつもん',new Set(Object.values(seen).flatMap(s=>[...s])).size,' 答え',lines.size);
+}
 // 声：読み上げる文にぜんぶ音声があるか、voice/index.json とファイルの中身が合っているか
 {
   const path=require('path'), dir=path.join(path.dirname(path.resolve(process.argv[2])),'voice'), vb=m=>{console.log('NG voice:',m);bad++;};
@@ -495,7 +523,7 @@ for(const k in stats){const s=stats[k]; if(s.mode.size){console.log(k.padEnd(10)
   for(const n in ix.packs){ const [f,v,size]=ix.packs[n]; buf[n]=fs.readFileSync(path.join(dir,f)); if(buf[n].length!==size||sha(buf[n])!==v) vb('ファイルが一覧と合わない '+f); used[n]=0; }
   for(const t in ix.clips){ const [n,o,l,ms]=ix.clips[t], b=buf[n];
     if(!b||o!==used[n]||o+l>b.length||b[o]!==0xFF||(b[o+1]&0xE0)!==0xE0) {vb('切り出す場所がおかしい '+t);continue;}   // mp3 のはじまりのしるし
-    if(!(ms>=250&&ms<=6000)) vb('長さがおかしい '+t+' '+ms+'ミリ秒');
+    if(!(ms>=250&&ms<=8000)) vb('長さがおかしい '+t+' '+ms+'ミリ秒');
     used[n]+=l; if(!need[t]) vb('使っていない声 '+t); }
   for(const n in used) if(used[n]!==buf[n].length) vb('すきまがある '+n);
   const miss=Object.keys(need).filter(t=>!ix.clips[t]); if(miss.length) vb('声がない文 '+miss.length+'： '+miss.slice(0,12).join(' ｜ '));

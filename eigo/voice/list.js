@@ -5,6 +5,7 @@ const fs=require('fs');
 function load(file){
   const html=fs.readFileSync(file,'utf8');
   new Function(html.match(/<script id="logic">([\s\S]*?)<\/script>/)[1])();
+  new Function(html.match(/<script id="talk-logic">([\s\S]*?)<\/script>/)[1])();
   return {K:globalThis.EG,html};
 }
 function list(K,html,N){
@@ -31,6 +32,12 @@ function list(K,html,N){
   each(['phrase'],t=>add(t,'phrase','sent'));
   each(['clock','nextnum'],t=>add(t,'num',/ /.test(t)?'sent':'word'));
   each(K.TYPES.filter(t=>t!=='math'),(t,lg)=>{ if(lg==='en') add(t,'talk',/ /.test(t)&&!isWord(t)?'sent':'word'); });
+  // はなす（会話）：ふくろうの ことば・へんじ（line）、答えの お手本（sent）、聞きかえす ことば（画面のスクリプトの say(['…'）から取る）
+  const chat=(t,kind)=>{ if(!K.clipsOf(t,out)) add(t,'chat',kind); }, t0=new Date(2026,0,1);
+  const own=new Set(), owl=new Set([...html.matchAll(/\bsay\(\['([^']+)'\]/g)].map(m=>m[1]));
+  for(const ty of K.TALKS.concat('mix')) for(const lv of [1,2,3]) for(let i=0;i<4000;i++)
+    for(const q of K.talk.make(ty,lv,new Date(t0.getTime()+i*7.3*3600e3)).turns){ owl.add(q.q); for(const o of q.opts.concat(q.more||[])){ own.add(o.m||o.s); o.r.forEach(r=>owl.add(r)); } }
+  [...own].sort().forEach(t=>chat(t,'sent')); [...owl].sort().forEach(t=>chat(t,'line'));
   return out;
 }
 module.exports={load,list};
