@@ -565,6 +565,17 @@ button:disabled{cursor:default}
 .zk.chui .mc{filter:grayscale(1) brightness(.5) contrast(1.15)}
 .zk.chui .zk-n,.zk.chui .zk-c,.zk.chui .zk-dots{color:#CDBBF0}
 .mv-chui{animation:mv-chui 1.5s ease-in-out}
+/* おしすぎの注意：がいこつの マークを 画面いっぱいに（出ている あいだは、下の画面を おせない） */
+.dokuro{position:fixed;inset:0;z-index:95;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2.5vmin;overflow:hidden;padding:16px;background:radial-gradient(circle at 50% 42%,rgba(58,40,96,.97),rgba(14,9,26,.98) 70%);animation:fade .35s ease-out both;touch-action:none;-webkit-user-select:none;user-select:none;-webkit-touch-callout:none}
+.dokuro.half{inset:auto;border-radius:20px}
+.dokuro.out{animation:dk-out .45s ease-in both}
+.dk-svg{display:block;width:min(58vmin,74%);height:auto;max-height:72%;filter:drop-shadow(0 0 22px rgba(190,150,255,.45));animation:dk-pop .6s cubic-bezier(.2,1.4,.4,1) both,dk-sway 2.6s ease-in-out .6s infinite}
+.dk-eye{animation:dk-eye 1.5s ease-in-out infinite}
+.dk-t{margin:0;font-size:clamp(22px,5vmin,44px);font-weight:900;line-height:1.3;letter-spacing:.06em;color:#D9C2FF;text-shadow:0 2px 0 #140F22;animation:fade .5s ease-out .3s both}
+@keyframes dk-pop{from{transform:scale(.35);opacity:0}to{transform:none;opacity:1}}
+@keyframes dk-sway{0%,100%{transform:rotate(-3deg)}50%{transform:rotate(3deg) scale(1.05)}}
+@keyframes dk-eye{0%,100%{opacity:.3}50%{opacity:1}}
+@keyframes dk-out{to{opacity:0}}
 @keyframes mv-chui{0%,100%{transform:none}8%{transform:translateX(-3%) rotate(-2deg)}16%{transform:translateX(3%) rotate(2deg)}24%{transform:translateX(-3%) rotate(-2deg)}32%{transform:translateX(3%) rotate(2deg)}40%{transform:translateX(-2%) rotate(-1deg)}50%{transform:scale(.92)}75%{transform:scale(.92)}}
 .zk.bang::after{content:'ドッカーン！';position:absolute;left:50%;top:-16px;z-index:2;white-space:nowrap;font-size:20px;font-weight:900;line-height:1;color:#FFD23F;text-shadow:2px 0 0 #22303A,-2px 0 0 #22303A,0 2px 0 #22303A,0 -2px 0 #22303A,1.5px 1.5px 0 #22303A,-1.5px 1.5px 0 #22303A,1.5px -1.5px 0 #22303A,-1.5px -1.5px 0 #22303A;pointer-events:none;animation:zkbang 1.05s ease-out forwards}
 @keyframes zkbang{0%{opacity:0;transform:translateX(-50%) scale(.3)}20%{opacity:1;transform:translateX(-50%) scale(1.15)}35%,70%{opacity:1;transform:translateX(-50%) scale(1)}100%{opacity:0;transform:translateX(-50%) translateY(-10px)}}
@@ -946,7 +957,7 @@ const store = {
 };
 /* Claudeの外（iPadのSafariなど）で ひらいたとき：この端末の中だけに保存する */
 const STANDALONE = !window.claude && window.top === window;
-const APP_VER = '20261231-c1e6bc';
+const APP_VER = '20270102-ef2ceb';
 document.documentElement.dataset.ver = APP_VER;
 
 /* ===== データの整え（共有データはそのまま信用しない） ===== */
@@ -2534,7 +2545,7 @@ function viewSettings(){
       <li>子どもが「よーい スタート！」を押すとタイマーが動き、時間内に全部チェックできると宝箱が開いて、ごほうびとキャラクターカードが出ます。</li>
       <li>早く終わるほど、ほし（★〜★★★）が増え、ほしの数だけカードがもらえます。出し方ときびしさは「のこり時間ボーナス」で変えられます。</li>
       <li>カードは${CHARS.length}種類あります。やることが3こまでのリストでは、レア（金色）はおよそ6回に1回、スーパーレア（虹色）はおよそ30回に1回出ます（やることが多いリストほど出やすくなります）。アルバムの各ページの最後の1枚は、かならずレア以上です。</li><li>同じカードが3まい集まると、そのキャラが「しんか」して すがたと名前が変わります。ずかんで「タップで しんか！」を押すか、次にそのカードが出たときに しんかします（1人ずつ別）。</li>
-      <li>カードアルバムのずかんで、同じカードを${CHUI_N}回つづけて押すと、キャラクターの動きが出なくなり、ぶきみな声で「もう おさないで」と注意します（押しすぎをやめさせるため）。ほかのカードを押すか、${CHUI_GAP / 1000}秒ほど押さずにいると、元にもどります。注意の声：VOICEVOX Nemo</li>
+      <li>カードアルバムのずかんで、同じカードを${CHUI_N}回つづけて押すと、キャラクターの動きが出なくなり、骸骨のマークが画面いっぱいに出て、ぶきみな声で「もう おさないで」と注意します（押しすぎをやめさせるため）。マークが出ている${Math.round(CHUI_MS / 1000)}秒ほどは、画面を押せません。2人で使っていて、もう1人がリストを進めているときは、押した子の側だけに出ます。ほかのカードを押すか、${CHUI_GAP / 1000}秒ほど押さずにいると、元にもどります。注意の声：VOICEVOX Nemo</li>
       <li>時間を過ぎても最後までチェックできますが、ごほうびとカードは出ません。</li>
       <li>残り時間が少なくなると、サイレンなどの音と赤い表示でお知らせします。</li>
       <li>実行中の画面の下にある「おうちのひと」を長押しすると、時間の延長・やり直し・中止ができます。</li>
@@ -2947,7 +2958,39 @@ function zukanTap(el, li){
   s.timer = setTimeout(() => { if (zkTaps[k] === s) { if (s.li) s.li.classList.remove('chui'); delete zkTaps[k]; } }, CHUI_GAP);
   return s.n;
 }
-/* おしすぎ：えんしゅつは出さず、カードを くらくして、ぶきみな声で 注意する（音を けしているときは、見た目だけ） */
+/* ===== おしすぎの注意：がいこつの マーク（2027-01-02 の依頼。声とカードの注意だけでは 止まらなかったので） =====
+   注意の声が鳴っている あいだ（CHUI_MS）、がいこつの マークを 画面いっぱいに出す。出ている あいだは、下の画面を おせない。
+   2人で使っていて、もう1人が リストを進めているとき（じゅんび・カウントダウン・実行中・ごほうびの画面）は、じゃまを しないように、おした子の がわだけに出す。
+   絵は ここで描いた オリジナルの マーク（ほねを 下で こうささせた がいこつ）。 */
+const DOKURO_SVG = '<svg class="dk-svg" viewBox="0 0 240 276" aria-hidden="true"><g fill="#CDBBF0"><g transform="rotate(25 120 208)"><rect x="18" y="199" width="204" height="18" rx="9"/><circle cx="22" cy="197" r="12.5"/><circle cx="22" cy="219" r="12.5"/><circle cx="218" cy="197" r="12.5"/><circle cx="218" cy="219" r="12.5"/></g><g transform="rotate(-25 120 208)"><rect x="18" y="199" width="204" height="18" rx="9"/><circle cx="22" cy="197" r="12.5"/><circle cx="22" cy="219" r="12.5"/><circle cx="218" cy="197" r="12.5"/><circle cx="218" cy="219" r="12.5"/></g></g><path fill="#EFE8FF" stroke="#140F22" stroke-width="7" stroke-linejoin="round" d="M120 26C66 26 38 62 38 102c0 24 10 42 26 52v22q0 14 14 14h84q14 0 14-14v-22c16-10 26-28 26-52 0-40-28-76-82-76Z"/><path fill="#D8CCF5" d="M120 33c-49 0-75 33-75 69 0 6 1 12 2 17 4-40 30-66 73-66s69 26 73 66c1-5 2-11 2-17 0-36-26-69-75-69Z" opacity=".55"/><ellipse cx="88" cy="108" rx="22" ry="25" fill="#140F22" transform="rotate(-8 88 108)"/><ellipse cx="152" cy="108" rx="22" ry="25" fill="#140F22" transform="rotate(8 152 108)"/><circle class="dk-eye" cx="88" cy="112" r="6.5" fill="#B388FF"/><circle class="dk-eye" cx="152" cy="112" r="6.5" fill="#B388FF"/><path fill="#140F22" d="M120 134l11 20q-11 6-22 0Z"/><path fill="none" stroke="#140F22" stroke-width="5" stroke-linecap="round" d="M78 168h84M92 168v22M106 168v22M120 168v22M134 168v22M148 168v22"/></svg>';
+let dokuroEl = null, dokuroT = 0;
+function paneBusy(k){
+  const v = P(k).view, pl = paneEl(k, '.pane-layer');
+  return v === 'run' || v === 'ready' || counting.has(k) || !!(pl && pl.childElementCount);
+}
+function dokuroShow(k){
+  if (dokuroEl) return;
+  const other = isDuo() ? (k === 'k1' ? 'k2' : 'k1') : '';
+  const root = other && paneBusy(other) ? paneRoot(k) : null;
+  const o = document.createElement('div');
+  o.id = 'dokuro';
+  o.className = 'dokuro' + (root ? ' half' : '');
+  o.setAttribute('role', 'alert');
+  o.innerHTML = DOKURO_SVG + '<p class="dk-t">もう おさないで…</p>';
+  if (root) { const r = root.getBoundingClientRect(); o.style.cssText = `left:${r.left}px;top:${r.top}px;width:${r.width}px;height:${r.height}px`; }
+  document.body.appendChild(o);
+  dokuroEl = o;
+  dokuroT = setTimeout(dokuroHide, CHUI_MS);
+}
+function dokuroHide(){
+  clearTimeout(dokuroT);
+  const o = dokuroEl;
+  dokuroEl = null;
+  if (!o) return;
+  o.classList.add('out');
+  setTimeout(() => o.remove(), 450);
+}
+/* おしすぎ：えんしゅつは出さず、カードを くらくして、ぶきみな声と がいこつの マークで 注意する（音を けしているときは、見た目だけ） */
 function zukanChui(el, li){
   const mc = el.querySelector('.mc') || el;
   li.classList.add('chui');
@@ -2956,6 +2999,7 @@ function zukanChui(el, li){
   fxText(li, mc, { t: 'もう おさないで…', c: '#D9C2FF' });
   fxMove(mc, 'chui');
   audioUnlock(); chuiPlay();
+  dokuroShow(kidOf(el));
 }
 /* ずかんの ドッカンを タップしても ばくはつする */
 function zukanBoom(el){
