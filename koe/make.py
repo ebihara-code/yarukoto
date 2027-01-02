@@ -1,19 +1,25 @@
-# 注意の声（ずかんで同じカードを5回つづけて押したときに鳴る、ぶきみな声）を作る。
-#   python3 koe/make.py            … koe/chui.mp3 を作り、index.html の CHUI_KOE（mp3 を base64 にしたもの）を書きかえる
-#   python3 koe/make.py --wav DIR  … とちゅうの音（かわいた声・加工後）も DIR に残す（確かめ用）
-#   python3 koe/make.py --hear     … できた chui.mp3 のことばが聞きとれるかを、音声認識で確かめる（4/4 ならよい）
+# 注意の声（ずかんで同じカード・シールを5回つづけて押したときに鳴る、ぶきみな声）を作る。
+#   python3 koe/make.py            … やることチェックリスト用（「…カードが おこってるよ」）。koe/chui.mp3 を作り、index.html の CHUI_KOE（mp3 を base64 にしたもの）を書きかえる
+#   python3 koe/make.py seal       … asobi 用（「…シールが おこってるよ」）。asobi/voice/chui-<中身の しるし>.mp3 を作り、asobi/index.html の CHUI（ファイル名）を書きかえる
+#   python3 koe/make.py [seal] --wav DIR  … とちゅうの音（かわいた声・加工後）も DIR に残す（確かめ用）
+#   python3 koe/make.py [seal] --hear     … できた mp3 のことばが聞きとれるかを、音声認識で確かめる（4/4 ならよい）
 # 声は VOICEVOX Nemo の「男声3」（asobi・eigo・sansu8 と同じ）。それを低く・ゆっくりにして、下にもう1つ低い声を重ね、
 # ゆらぎ・ひびき・息の音・うすい不協和音をつける。用意するもの（voicevox_core・onnxruntime・n0.vvm・pyopenjtalk-plus・ffmpeg）は
 # asobi/voice/make/README.md の「用意」と同じ。場所は環境変数 KOE_VV（なければ /home/claude/vv）。
-# 出典「VOICEVOX Nemo」を消さない（index.html の「このアプリについて」に出している。koe/README.md）。
-import base64, io, os, re, subprocess, sys, tempfile, wave
+# 出典「VOICEVOX Nemo」を消さない（チェックリストは設定の「使い方」、asobi は「おとなの方へ」に出している。koe/README.md）。
+import base64, glob, hashlib, io, os, re, subprocess, sys, tempfile, wave
 import numpy as np
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 VV = os.environ.get('KOE_VV', '/home/claude/vv')
 STYLE, MODEL = 10002, 'n0.vvm'                 # VOICEVOX Nemo 男声3
-KANA = "モ'オ/オサナ'イデ、カ'アドガ/オコッテル'ヨ"   # 「もう おさないで……、カードが おこってるよ……」（' は声が下がる所、/ は句の切れ目）
-TEXT = 'もう押さないで、カードが怒ってるよ'           # 聞きとりの点検（--hear）で、書きとった文とくらべる
+# せりふ（' は声が下がる所、/ は句の切れ目）と、聞きとりの点検（--hear）で書きとった文とくらべる文
+LINES = {
+    'card': ("モ'オ/オサナ'イデ、カ'アドガ/オコッテル'ヨ", 'もう押さないで、カードが怒ってるよ'),   # やることチェックリスト：「もう おさないで……、カードが おこってるよ……」
+    'seal': ("モ'オ/オサナ'イデ、シ'イルガ/オコッテル'ヨ", 'もう押さないで、シールが怒ってるよ'),   # asobi：「もう おさないで……、シールが おこってるよ……」
+}
+WHICH = 'seal' if 'seal' in sys.argv[1:] else 'card'
+KANA, TEXT = LINES[WHICH]
 SPEED, PITCH, INTON, PAUSE = 0.80, -0.06, 0.55, 0.75   # ゆっくり・少し低く・抑揚を小さく（一本調子に近づける）・「、」の間（秒）
 LOW, SUB, SUB_VOL, TEMPO = 0.85, 0.55, 0.5, 0.92       # 主の声の高さ（もとの0.85倍）、下に重ねる声の高さと大きさ、速さ
 VIB, WET, PAD, BREATH = 0.2, 0.9, 0.045, 0.07          # 高さのゆらぎ、ひびきの大きさ、うすい不協和音、出だしの息の音
@@ -109,30 +115,55 @@ def loud(path):
     return g('input_i'), g('input_tp')
 
 
+def seal_file():
+    """asobi/index.html に書いてある、いまの声のファイル"""
+    page = open(os.path.join(HERE, '..', 'asobi', 'index.html'), encoding='utf-8').read()
+    m = re.search(r"^var CHUI='(chui-[0-9a-f]{8}\.mp3)';", page, flags=re.M)
+    return os.path.join(HERE, '..', 'asobi', 'voice', m.group(1)) if m else None
+
+
 def main():
     if '--hear' in sys.argv:
-        sys.exit(0 if hear(os.path.join(HERE, 'chui.mp3')) else 1)
+        f = seal_file() if WHICH == 'seal' else os.path.join(HERE, 'chui.mp3')
+        if not f or not os.path.exists(f):
+            sys.exit('声のファイルがない')
+        sys.exit(0 if hear(f) else 1)
     keep = sys.argv[sys.argv.index('--wav') + 1] if '--wav' in sys.argv else None
     tmp = keep or tempfile.mkdtemp(prefix='chui-')
     os.makedirs(tmp, exist_ok=True)
-    d, w, n = (os.path.join(tmp, x) for x in ('dry.wav', 'wet.wav', 'norm.wav'))
+    d, w, n, m = (os.path.join(tmp, x) for x in ('dry.wav', 'wet.wav', 'norm.wav', 'out.mp3'))
     open(d, 'wb').write(dry())
     process(d, w)
     i, tp = loud(w)
     gain = min(OUT_LUFS - i, OUT_PEAK - tp)   # 大きさをそろえる（山がつぶれない範囲で）
     ff(['-i', w, '-af', f'volume={gain:.2f}dB', n])
+    ff(['-i', n] + MP3 + ['-map_metadata', '-1', '-fflags', '+bitexact', '-flags:a', '+bitexact', '-write_xing', '0', m])
+    i2, tp2 = loud(m)
+    data = open(m, 'rb').read()
+    dur = float(subprocess.run(['ffprobe', '-v', 'error', '-show_entries', 'format=duration', '-of', 'csv=p=0', m], capture_output=True, text=True).stdout)
+    if WHICH == 'seal':
+        # asobi：voice/ に置き、ファイル名（中身から作る）を index.html に書く。前のファイルは消す
+        vdir = os.path.join(HERE, '..', 'asobi', 'voice')
+        name = 'chui-' + hashlib.sha256(data).hexdigest()[:8] + '.mp3'
+        for old in glob.glob(os.path.join(vdir, 'chui-*.mp3')):
+            os.remove(old)
+        open(os.path.join(vdir, name), 'wb').write(data)
+        page = os.path.join(HERE, '..', 'asobi', 'index.html')
+        s = open(page, encoding='utf-8').read()
+        s2, k = re.subn(r"^var CHUI='[^']*';", f"var CHUI='{name}';", s, flags=re.M)
+        if k == 1:
+            open(page, 'w', encoding='utf-8').write(s2)
+        print(f'asobi/voice/{name}：{dur:.2f}秒・{len(data)}バイト・{i2:.1f} LUFS・山 {tp2:.1f} dB' + ('・asobi/index.html の CHUI を書きかえた' if k == 1 else '・asobi/index.html に CHUI の行がない（書きかえていない）'))
+        return
     mp3 = os.path.join(HERE, 'chui.mp3')
-    ff(['-i', n] + MP3 + ['-map_metadata', '-1', '-fflags', '+bitexact', '-flags:a', '+bitexact', '-write_xing', '0', mp3])
-    i2, tp2 = loud(mp3)
-    size = os.path.getsize(mp3)
-    b64 = base64.b64encode(open(mp3, 'rb').read()).decode()
+    open(mp3, 'wb').write(data)
+    b64 = base64.b64encode(data).decode()
     page = os.path.join(HERE, '..', 'index.html')
     s = open(page, encoding='utf-8').read()
     s2, k = re.subn(r"^const CHUI_KOE = '[A-Za-z0-9+/=]*';$", f"const CHUI_KOE = '{b64}';", s, flags=re.M)
     if k == 1:
         open(page, 'w', encoding='utf-8').write(s2)
-    dur = float(subprocess.run(['ffprobe', '-v', 'error', '-show_entries', 'format=duration', '-of', 'csv=p=0', mp3], capture_output=True, text=True).stdout)
-    print(f'chui.mp3：{dur:.2f}秒・{size}バイト（base64 で {len(b64)}文字）・{i2:.1f} LUFS・山 {tp2:.1f} dB' + ('・index.html の CHUI_KOE を書きかえた' if k == 1 else '・index.html に CHUI_KOE の行がない（書きかえていない）'))
+    print(f'chui.mp3：{dur:.2f}秒・{len(data)}バイト（base64 で {len(b64)}文字）・{i2:.1f} LUFS・山 {tp2:.1f} dB' + ('・index.html の CHUI_KOE を書きかえた' if k == 1 else '・index.html に CHUI_KOE の行がない（書きかえていない）'))
 
 
 if __name__ == '__main__':

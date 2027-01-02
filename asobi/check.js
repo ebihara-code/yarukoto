@@ -153,7 +153,12 @@ for(const t of K.TYPES) for(const lv of [1,2,3]){
     for(const k in ix.clips){ const [n,o,len,ms]=ix.clips[k]; if(o!==end[n]) vf('gap in pack',k); end[n]=o+len;
       if(!buf[n]||buf[n][o]!==0xFF||(buf[n][o+1]&0xE0)!==0xE0) vf('not an mp3 frame',k); if(!(ms>=150&&ms<=5000)) vf('odd length',[k,ms]); }
     for(const n in size) if(end[n]!==size[n]) vf('pack size',[n,end[n],size[n]]);
-    const extra=fs.readdirSync(dir).filter(f=>/\.(mp3|json)$/.test(f)&&f!==name&&!Object.values(ix.packs).includes(f)); if(extra.length) vf('left-over file',extra);
+    // おしすぎの注意の声（ずかんで同じシールを5回つづけて押したとき。束とは別の1ファイル。../koe/make.py seal が作る）
+    const chui=(html.match(/^var CHUI='(chui-[0-9a-f]{8}\.mp3)';/m)||[])[1];
+    if(!chui||!fs.existsSync(path.join(dir,chui))) vf('warning voice not found',chui||'(no name in page)');
+    else{ const cb=fs.readFileSync(path.join(dir,chui)); const id3=cb.slice(0,3).toString('latin1')==='ID3', sync=cb[0]===0xFF&&(cb[1]&0xE0)===0xE0; if(!(id3||sync)||cb.length<8000) vf('warning voice is not an mp3',chui);
+      if(chui!=='chui-'+require('crypto').createHash('sha256').update(cb).digest('hex').slice(0,8)+'.mp3') vf('warning voice name does not match its content',chui); }
+    const extra=fs.readdirSync(dir).filter(f=>/\.(mp3|json)$/.test(f)&&f!==name&&f!==chui&&!Object.values(ix.packs).includes(f)); if(extra.length) vf('left-over file',extra);
     // 出題を実際に作って、読み上げる文がすべて一覧にあるかも確かめる
     const has=(t,ls)=>ls.forEach(l=>{ if(!known.has(key(l))) vf('line not in list ('+t+')',l); });
     for(const t of K.TYPES) for(const lv of [1,2,3]) for(let i=0;i<Math.min(N,3000);i++){ const q=K.make(t,lv); has(t,typeof q.say==='string'?[['ja',K.SPOKEN[q.say]]]:q.say); if(q.after) has(t,q.after); if(q.num) has(t,K.SAY.num(q.num)); if(!Array.isArray(q.after)&&q.after) vf('after is not a list',t); }

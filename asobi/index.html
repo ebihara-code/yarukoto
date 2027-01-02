@@ -227,6 +227,7 @@ button:focus-visible{outline:4px solid var(--blue);outline-offset:3px}
     <button id="reset" class="pill">シールを さいしょから</button>
     <p>こたえの絵をタップします。まちがえても、正解するまで選びなおせます。ことば・えいごは問題を声で読み上げます。ひよこの吹き出しを押すと、もういちど聞けます。</p>
     <p>おわるとシールが1まい（チャレンジは2まい）もらえます。シールは30種類で、レア（金色）はおよそ6回に1回、スーパーレア（にじ色）はおよそ30回に1回出ます。同じシールが3まい集まると、ずかんで「しんか」できます。</p>
+    <p>ずかんで同じシールを5回つづけて押すと、名前を読むのをやめて、骸骨のマークが画面いっぱいに出て、ぶきみな声で「もう おさないで」と注意します（押しすぎをやめさせるため）。マークが出ている6秒ほどは、画面を押せません。ほかのシールを押すか、20秒ほど押さずにいると、元にもどります。</p>
     <p class="credit">日本語の声：<a href="https://voicevox.hiroshiba.jp/nemo/" target="_blank" rel="noopener">VOICEVOX Nemo</a>（男性3。<a href="https://voicevox.hiroshiba.jp/nemo/term/" target="_blank" rel="noopener">利用規約</a>）。英語の声：Kokoro-82M（am_puck。Apache License 2.0）。どちらも前もって作った合成音声で、通信できないときは端末の声で読みます。</p>
     <p id="ver" hidden></p>
   </div>
@@ -393,6 +394,19 @@ button:focus-visible{outline:4px solid var(--blue);outline-offset:3px}
 .zk-go{background:var(--red);color:#fff}
 .zk.zk-ready .stk{animation:wobble 1.6s ease-in-out infinite}
 .zk.wig .stk{animation:wig .5s ease-in-out}
+/* おしすぎの注意：シールを くらくして、がいこつの マークを 画面いっぱいに（出ている あいだは、下の画面を おせない） */
+.zk.chui .zk-b{background:#241C38;border-color:#6B4FA0;box-shadow:0 5px 0 #140F22;color:#CDBBF0}
+.zk.chui .stk{filter:grayscale(1) brightness(.5)}
+.dokuro{position:fixed;inset:0;z-index:9999;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2.5vmin;overflow:hidden;padding:16px;background:radial-gradient(circle at 50% 42%,rgba(58,40,96,.97),rgba(14,9,26,.98) 70%);animation:dk-in .35s ease-out both;touch-action:none;-webkit-user-select:none;user-select:none;-webkit-touch-callout:none}
+.dokuro.out{animation:dk-out .45s ease-in both}
+.dk-svg{display:block;width:min(58vmin,74%);height:auto;max-height:72%;filter:drop-shadow(0 0 22px rgba(190,150,255,.45));animation:dk-pop .6s cubic-bezier(.2,1.4,.4,1) both,dk-sway 2.6s ease-in-out .6s infinite}
+.dk-eye{animation:dk-eye 1.5s ease-in-out infinite}
+.dk-t{margin:0;font-size:clamp(22px,5vmin,44px);font-weight:900;line-height:1.3;letter-spacing:.06em;color:#D9C2FF;text-shadow:0 2px 0 #140F22;animation:dk-in .5s ease-out .3s both}
+@keyframes dk-in{from{opacity:0}to{opacity:1}}
+@keyframes dk-pop{from{transform:scale(.35);opacity:0}to{transform:none;opacity:1}}
+@keyframes dk-sway{0%,100%{transform:rotate(-3deg)}50%{transform:rotate(3deg) scale(1.05)}}
+@keyframes dk-eye{0%,100%{opacity:.3}50%{opacity:1}}
+@keyframes dk-out{to{opacity:0}}
 .zk.charging .stk{animation:charge 1.15s ease-in forwards}
 .zk.evopop .stk{animation:evopop .7s cubic-bezier(.2,1.5,.4,1)}
 .zk.evopop::after{content:"しんか！";position:absolute;left:50%;top:-14px;z-index:2;padding:1px 10px 2px;background:var(--yellow);border:2.5px solid var(--ink);border-radius:999px;font:400 16px/1.3 var(--f-display);white-space:nowrap;pointer-events:none;animation:floatup 1.8s ease-out forwards}
@@ -1276,12 +1290,65 @@ function burst(li){
   var el=document.createElement('span');el.className='burst';el.setAttribute('aria-hidden','true');el.innerHTML=h;li.appendChild(el);
   setTimeout(function(){if(el.parentNode)el.parentNode.removeChild(el);},1100);
 }
+/* ---- おしすぎの注意（ずかんで 同じシールを つづけて おしたとき。2027-01-02 の依頼：やることチェックリストと同じしくみ） ----
+   同じシールを CHUI_N 回 つづけて おすと、名前を読まずに、ぶきみな声（「もう おさないで……、シールが おこってるよ……」）と、
+   画面いっぱいの がいこつの マークで 注意する。マークが出ている あいだ（CHUI_MS）は、下の画面を おせない。
+   ほかのシールを おすか、CHUI_GAP のあいだ おさなければ、1から数えなおす。しんかの タップは 数えない。
+   声は voice/ の CHUI（VOICEVOX Nemo の男声3を 低く加工したもの。リポジトリ直下の koe/make.py seal が作って、下の CHUI の行を書きかえる）。
+   がいこつの絵は オリジナルの マーク（チェックリストと同じ）。おとを けしているときは、マークだけ出る。 */
+var CHUI='chui-92abecf1.mp3';
+var CHUI_N=5,CHUI_GAP=20000,CHUI_MS=6200,CHUI_VOL=.9;
+var DOKURO='<svg class="dk-svg" viewBox="0 0 240 276" aria-hidden="true"><g fill="#CDBBF0"><g transform="rotate(25 120 208)"><rect x="18" y="199" width="204" height="18" rx="9"/><circle cx="22" cy="197" r="12.5"/><circle cx="22" cy="219" r="12.5"/><circle cx="218" cy="197" r="12.5"/><circle cx="218" cy="219" r="12.5"/></g><g transform="rotate(-25 120 208)"><rect x="18" y="199" width="204" height="18" rx="9"/><circle cx="22" cy="197" r="12.5"/><circle cx="22" cy="219" r="12.5"/><circle cx="218" cy="197" r="12.5"/><circle cx="218" cy="219" r="12.5"/></g></g><path fill="#EFE8FF" stroke="#140F22" stroke-width="7" stroke-linejoin="round" d="M120 26C66 26 38 62 38 102c0 24 10 42 26 52v22q0 14 14 14h84q14 0 14-14v-22c16-10 26-28 26-52 0-40-28-76-82-76Z"/><path fill="#D8CCF5" d="M120 33c-49 0-75 33-75 69 0 6 1 12 2 17 4-40 30-66 73-66s69 26 73 66c1-5 2-11 2-17 0-36-26-69-75-69Z" opacity=".55"/><ellipse cx="88" cy="108" rx="22" ry="25" fill="#140F22" transform="rotate(-8 88 108)"/><ellipse cx="152" cy="108" rx="22" ry="25" fill="#140F22" transform="rotate(8 152 108)"/><circle class="dk-eye" cx="88" cy="112" r="6.5" fill="#B388FF"/><circle class="dk-eye" cx="152" cy="112" r="6.5" fill="#B388FF"/><path fill="#140F22" d="M120 134l11 20q-11 6-22 0Z"/><path fill="none" stroke="#140F22" stroke-width="5" stroke-linecap="round" d="M78 168h84M92 168v22M106 168v22M120 168v22M134 168v22M148 168v22"/></svg>';
+var chui={buf:null,wait:null,src:null,id:'',n:0,t:0,li:null,timer:0,el:null,hide:0};
+// 声を 先に 読みこんでおく（注意のときに すぐ鳴るように）
+function chuiLoad(){
+  if(chui.buf||chui.wait||!S.sound||!ctx())return;
+  chui.wait=fetch('voice/'+CHUI).then(got).then(function(r){return r.arrayBuffer();}).then(decode)
+    .then(function(b){chui.buf=b;chui.wait=null;},function(){chui.wait=null;});
+}
+function chuiPlay(){
+  if(!S.sound||!ctx())return;
+  function go(){
+    if(!chui.buf||!S.sound||!chui.el)return;   // 読みこみが おそくて、マークが もう消えていたら 鳴らさない
+    try{if(chui.src)chui.src.stop();}catch(e){}
+    try{var s=AC.createBufferSource(),g=AC.createGain();s.buffer=chui.buf;g.gain.value=CHUI_VOL;s.connect(g);g.connect(AC.destination);s.start();chui.src=s;}catch(e){}
+  }
+  function start(){wake().then(go,function(){});}
+  if(chui.buf)start();else{chuiLoad();if(chui.wait)chui.wait.then(start);}
+}
+// 同じシールを つづけて おした回数
+function chuiCount(id,li){
+  var t=Date.now();
+  if(chui.id!==id||t-chui.t>=CHUI_GAP){chuiClear();chui.id=id;}
+  chui.n++;chui.t=t;chui.li=li;
+  clearTimeout(chui.timer);chui.timer=setTimeout(chuiClear,CHUI_GAP);
+  return chui.n;
+}
+function chuiClear(){clearTimeout(chui.timer);if(chui.li)chui.li.classList.remove('chui');chui.id='';chui.n=0;chui.li=null;}
+function chuiShow(li){
+  li.classList.remove('wig','evopop');li.classList.add('chui');
+  if(chui.el)return;
+  hush();unlock();
+  var o=document.createElement('div');o.id='dokuro';o.className='dokuro';o.setAttribute('role','alert');
+  o.innerHTML=DOKURO+'<p class="dk-t">もう おさないで…</p>';
+  document.body.appendChild(o);chui.el=o;
+  chuiPlay();
+  chui.hide=setTimeout(chuiHide,CHUI_MS);
+}
+function chuiHide(){
+  clearTimeout(chui.hide);
+  var o=chui.el;chui.el=null;if(!o)return;
+  o.classList.add('out');
+  setTimeout(function(){if(o.parentNode)o.parentNode.removeChild(o);},450);
+}
 function zkItem(id){var bs=document.querySelectorAll('.zk-b');for(var i=0;i<bs.length;i++)if(bs[i].getAttribute('data-id')===id)return bs[i].parentNode;return null;}
 function openBook(){hush();round=null;renderBook();show('book');$('book').scrollTop=0;}
 function tapSticker(b){
   var id=b.getAttribute('data-id'),c=STK_BY[id],li=b.parentNode,st=evoState(id);
   if(!c||li.classList.contains('charging'))return;
   if(st!=='ready'){
+    if(chuiCount(id,li)>=CHUI_N){chuiShow(li);return;}   // おしすぎ：名前は読まずに 注意する
+    chuiLoad();
     var f=formOf(c,st);li.classList.remove('wig','evopop');void li.offsetWidth;li.classList.add('wig');
     speak(SAY.sticker(f));return;
   }
@@ -1425,7 +1492,7 @@ try{
 
 <!-- GitHub Pages など、Claudeの外で開いたとき：新しい版へ自動で切りかえる -->
 <script>
-const APP_VER = '20261230-b6f5f1';
+const APP_VER = '20270102-6c024e';
 const STANDALONE = !window.claude && window.top === window;
 (function(){
   'use strict';

@@ -5,12 +5,15 @@
 - せりふ：「もう おさないで……、カードが おこってるよ……」（約5.6秒）
 - `chui.mp3`：できあがった音（24kHz・モノラル・40kbps）。公開ページでは使わない。同じ中身を base64 にして `../index.html` の `CHUI_KOE` に入れてある（チェックリストは index.html 1つで動くようにしているため）。
 - `make.py`：声を作って、`chui.mp3` と `../index.html` の `CHUI_KOE` の行を書きかえる。
+- asobi（かず・ことば・えいご あそび）にも同じしくみがある（2027-01-02）。せりふは「もう おさないで……、シールが おこってるよ……」。`python3 koe/make.py seal` が `../asobi/voice/chui-<中身のしるし>.mp3` を作り、`../asobi/index.html` の `var CHUI='…';` の行を書きかえる（asobi は声をファイルで持つアプリなので、base64 にはしない。`../asobi/CLAUDE.md`）。
 
 ## 作り方
 
 ```
-python3 koe/make.py          # 作る（index.html の CHUI_KOE も書きかわる）
+python3 koe/make.py          # チェックリスト用を作る（index.html の CHUI_KOE も書きかわる）
 python3 koe/make.py --hear   # ことばが聞きとれるかを、音声認識で確かめる（4/4 ならよい）
+python3 koe/make.py seal         # asobi 用を作る（asobi/voice/chui-*.mp3 と、asobi/index.html の CHUI）
+python3 koe/make.py seal --hear
 ```
 
 このあと、いつもの手順で `APP_VER` を上げて公開する。
@@ -23,4 +26,4 @@ python3 koe/make.py --hear   # ことばが聞きとれるかを、音声認識�
 ## 声の利用条件（消さない）
 
 - VOICEVOX Nemo：「VOICEVOX Nemo」と出典を出せば、商用でも非商用でも使える。公序良俗に著しく反する使い方、VOICEVOX や声の提供者のイメージを著しく損なう使い方、機械学習に使うことなどは禁止。規約：https://voicevox.hiroshiba.jp/nemo/term/
-- 出典は、チェックリストの設定（おうちのかたへ）の「使い方」に「注意の声：VOICEVOX Nemo」と出している。消さない。
+- 出典は、チェックリストの設定（おうちのかたへ）の「使い方」に「注意の声：VOICEVOX Nemo」と出している。消さない。asobi は「おとなの方へ」の「日本語の声：VOICEVOX Nemo」が出典になる。
