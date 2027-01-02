@@ -394,18 +394,25 @@ button:focus-visible{outline:4px solid var(--blue);outline-offset:3px}
 .zk-go{background:var(--red);color:#fff}
 .zk.zk-ready .stk{animation:wobble 1.6s ease-in-out infinite}
 .zk.wig .stk{animation:wig .5s ease-in-out}
-/* おしすぎの注意：シールを くらくして、がいこつの マークを 画面いっぱいに（出ている あいだは、下の画面を おせない） */
+/* おしすぎの注意：シールを くらくして、こわい がいこつを 画面いっぱいに（出ている あいだは、下の画面を おせない）。光の点めつは ゆっくり（1秒に1回ほど）にしている */
 .zk.chui .zk-b{background:#241C38;border-color:#6B4FA0;box-shadow:0 5px 0 #140F22;color:#CDBBF0}
 .zk.chui .stk{filter:grayscale(1) brightness(.5)}
-.dokuro{position:fixed;inset:0;z-index:9999;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2.5vmin;overflow:hidden;padding:16px;background:radial-gradient(circle at 50% 42%,rgba(58,40,96,.97),rgba(14,9,26,.98) 70%);animation:dk-in .35s ease-out both;touch-action:none;-webkit-user-select:none;user-select:none;-webkit-touch-callout:none}
+.dokuro{position:fixed;inset:0;z-index:9999;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:3.5vmin;overflow:hidden;padding:16px;background:radial-gradient(circle at 50% 44%,rgba(96,6,16,.97),rgba(6,0,2,.985) 68%);animation:dk-in .12s linear both;touch-action:none;-webkit-user-select:none;user-select:none;-webkit-touch-callout:none}
 .dokuro.out{animation:dk-out .45s ease-in both}
-.dk-svg{display:block;width:min(58vmin,74%);height:auto;max-height:72%;filter:drop-shadow(0 0 22px rgba(190,150,255,.45));animation:dk-pop .6s cubic-bezier(.2,1.4,.4,1) both,dk-sway 2.6s ease-in-out .6s infinite}
-.dk-eye{animation:dk-eye 1.5s ease-in-out infinite}
-.dk-t{margin:0;font-size:clamp(22px,5vmin,44px);font-weight:900;line-height:1.3;letter-spacing:.06em;color:#D9C2FF;text-shadow:0 2px 0 #140F22;animation:dk-in .5s ease-out .3s both}
+.dokuro::before{content:"";position:absolute;inset:0;background:radial-gradient(circle at 50% 44%,rgba(255,30,30,.3),transparent 62%);animation:dk-beat 1.1s ease-in-out infinite;pointer-events:none}
+.dk-svg{position:relative;display:block;width:min(66vmin,80%);height:auto;max-height:70%;filter:drop-shadow(0 0 26px rgba(255,40,40,.55));animation:dk-lunge .55s cubic-bezier(.2,1.3,.3,1) both,dk-loom 1.8s ease-in-out .55s infinite}
+.dk-jaw{animation:dk-jaw .24s ease-in-out .5s infinite alternate}
+.dk-eye{animation:dk-eye .9s ease-in-out infinite}
+.dk-glow{transform-box:fill-box;transform-origin:center;animation:dk-glow .9s ease-in-out infinite}
+.dk-t{position:relative;margin:0;font-size:clamp(24px,5.4vmin,48px);font-weight:900;line-height:1.3;letter-spacing:.06em;color:#FF5A4D;text-shadow:0 2px 0 #000,0 0 14px rgba(255,40,40,.6);animation:dk-in .3s ease-out .45s both,dk-jit .16s steps(2) .75s infinite}
 @keyframes dk-in{from{opacity:0}to{opacity:1}}
-@keyframes dk-pop{from{transform:scale(.35);opacity:0}to{transform:none;opacity:1}}
-@keyframes dk-sway{0%,100%{transform:rotate(-3deg)}50%{transform:rotate(3deg) scale(1.05)}}
-@keyframes dk-eye{0%,100%{opacity:.3}50%{opacity:1}}
+@keyframes dk-lunge{0%{transform:scale(.12);opacity:0}55%{transform:scale(1.28) rotate(-4deg);opacity:1}70%{transform:scale(1.1) translateX(3%) rotate(4deg)}82%{transform:scale(1.16) translateX(-3%) rotate(-3deg)}100%{transform:none}}
+@keyframes dk-loom{0%,100%{transform:rotate(-2.5deg)}50%{transform:rotate(2.5deg) scale(1.06)}}
+@keyframes dk-jaw{from{transform:translateY(0)}to{transform:translateY(20px)}}
+@keyframes dk-eye{0%,100%{opacity:.55}50%{opacity:1}}
+@keyframes dk-glow{0%,100%{transform:scale(.8);opacity:.25}50%{transform:scale(1.2);opacity:.55}}
+@keyframes dk-beat{0%,100%{opacity:.25}50%{opacity:1}}
+@keyframes dk-jit{0%{transform:translate(-1px,1px)}100%{transform:translate(1px,-1px)}}
 @keyframes dk-out{to{opacity:0}}
 .zk.charging .stk{animation:charge 1.15s ease-in forwards}
 .zk.evopop .stk{animation:evopop .7s cubic-bezier(.2,1.5,.4,1)}
@@ -1295,10 +1302,11 @@ function burst(li){
    画面いっぱいの がいこつの マークで 注意する。マークが出ている あいだ（CHUI_MS）は、下の画面を おせない。
    ほかのシールを おすか、CHUI_GAP のあいだ おさなければ、1から数えなおす。しんかの タップは 数えない。
    声は voice/ の CHUI（VOICEVOX Nemo の男声3を 低く加工したもの。リポジトリ直下の koe/make.py seal が作って、下の CHUI の行を書きかえる）。
-   がいこつの絵は オリジナルの マーク（チェックリストと同じ）。おとを けしているときは、マークだけ出る。 */
+   がいこつの絵は オリジナル（チェックリストと同じ。おこった目が 赤く光り、きばの ある あごが うごく）。出るときに、ドーンという ひくい音も鳴らす。
+   おとを けしているときは、絵だけ出る。 */
 var CHUI='chui-92abecf1.mp3';
 var CHUI_N=5,CHUI_GAP=20000,CHUI_MS=6200,CHUI_VOL=.9;
-var DOKURO='<svg class="dk-svg" viewBox="0 0 240 276" aria-hidden="true"><g fill="#CDBBF0"><g transform="rotate(25 120 208)"><rect x="18" y="199" width="204" height="18" rx="9"/><circle cx="22" cy="197" r="12.5"/><circle cx="22" cy="219" r="12.5"/><circle cx="218" cy="197" r="12.5"/><circle cx="218" cy="219" r="12.5"/></g><g transform="rotate(-25 120 208)"><rect x="18" y="199" width="204" height="18" rx="9"/><circle cx="22" cy="197" r="12.5"/><circle cx="22" cy="219" r="12.5"/><circle cx="218" cy="197" r="12.5"/><circle cx="218" cy="219" r="12.5"/></g></g><path fill="#EFE8FF" stroke="#140F22" stroke-width="7" stroke-linejoin="round" d="M120 26C66 26 38 62 38 102c0 24 10 42 26 52v22q0 14 14 14h84q14 0 14-14v-22c16-10 26-28 26-52 0-40-28-76-82-76Z"/><path fill="#D8CCF5" d="M120 33c-49 0-75 33-75 69 0 6 1 12 2 17 4-40 30-66 73-66s69 26 73 66c1-5 2-11 2-17 0-36-26-69-75-69Z" opacity=".55"/><ellipse cx="88" cy="108" rx="22" ry="25" fill="#140F22" transform="rotate(-8 88 108)"/><ellipse cx="152" cy="108" rx="22" ry="25" fill="#140F22" transform="rotate(8 152 108)"/><circle class="dk-eye" cx="88" cy="112" r="6.5" fill="#B388FF"/><circle class="dk-eye" cx="152" cy="112" r="6.5" fill="#B388FF"/><path fill="#140F22" d="M120 134l11 20q-11 6-22 0Z"/><path fill="none" stroke="#140F22" stroke-width="5" stroke-linecap="round" d="M78 168h84M92 168v22M106 168v22M120 168v22M134 168v22M148 168v22"/></svg>';
+var DOKURO='<svg class="dk-svg" viewBox="0 0 240 296" aria-hidden="true"><g fill="#8F84A3"><g transform="rotate(24 120 214)"><rect x="12" y="205" width="216" height="18" rx="9"/><circle cx="16" cy="203" r="12.5"/><circle cx="16" cy="225" r="12.5"/><circle cx="224" cy="203" r="12.5"/><circle cx="224" cy="225" r="12.5"/></g><g transform="rotate(-24 120 214)"><rect x="12" y="205" width="216" height="18" rx="9"/><circle cx="16" cy="203" r="12.5"/><circle cx="16" cy="225" r="12.5"/><circle cx="224" cy="203" r="12.5"/><circle cx="224" cy="225" r="12.5"/></g></g><path fill="#14060A" d="M78 174h84v48H78z"/><g class="dk-jaw"><path fill="#D9D0E6" stroke="#0E0508" stroke-width="6" stroke-linejoin="round" d="M68 198h104c-1 22-8 40-24 46-14 5-42 5-56 0-16-6-23-24-24-46Z"/><path fill="#B7A9C9" opacity=".6" d="M78 214c6 18 18 26 42 26s36-8 42-26c-2 20-12 28-42 28s-40-8-42-28Z"/><path fill="#F4EEFA" stroke="#0E0508" stroke-width="3" stroke-linejoin="round" d="M76 200l8-17 8 17 8-17 8 17 8-17 8 17 8-17 8 17 8-17 8 17 8-17 8 17Z"/></g><path fill="#E9E2F2" stroke="#0E0508" stroke-width="7" stroke-linejoin="round" d="M120 20C60 20 32 58 32 104c0 24 9 43 24 54l5 18q2 6 9 6h100q7 0 9-6l5-18c15-11 24-30 24-54 0-46-28-84-88-84Z"/><path fill="#9C8DB3" opacity=".55" d="M36 112c2 20 10 34 22 44l4 16q-2-30 6-50-18-2-32-10Zm168 0c-2 20-10 34-22 44l-4 16q2-30-6-50 18-2 32-10Z"/><path fill="#F4EEFA" stroke="#0E0508" stroke-width="3" stroke-linejoin="round" d="M72 180l8 19 8-19 8 19 8-19 8 19 8-19 8 19 8-19 8 19 8-19 8 19 8-19Z"/><path fill="#0E0508" d="M52 92l54 24q5 24-16 30-28 0-37-24Zm136 0l-54 24q-5 24 16 30 28 0 37-24Z"/><circle class="dk-glow" cx="85" cy="128" r="13" fill="#FF2B2B" opacity=".4"/><circle class="dk-glow" cx="155" cy="128" r="13" fill="#FF2B2B" opacity=".4"/><circle class="dk-eye" cx="85" cy="127" r="7.5" fill="#FF3B30"/><circle class="dk-eye" cx="155" cy="127" r="7.5" fill="#FF3B30"/><path fill="#0E0508" d="M120 140c-6 9-13 17-13 24 6 5 9 3 13-2 4 5 7 7 13 2 0-7-7-15-13-24Z"/><path fill="none" stroke="#0E0508" stroke-width="3.5" stroke-linecap="round" stroke-linejoin="round" d="M118 24l-9 20 12 10-9 18 7 8M178 52l-13 11 9 9-6 10M60 60l10 8-5 10"/></svg>';
 var chui={buf:null,wait:null,src:null,id:'',n:0,t:0,li:null,timer:0,el:null,hide:0};
 // 声を 先に 読みこんでおく（注意のときに すぐ鳴るように）
 function chuiLoad(){
@@ -1332,6 +1340,7 @@ function chuiShow(li){
   var o=document.createElement('div');o.id='dokuro';o.className='dokuro';o.setAttribute('role','alert');
   o.innerHTML=DOKURO+'<p class="dk-t">もう おさないで…</p>';
   document.body.appendChild(o);chui.el=o;
+  tone(150,0,.7,'sine',.4);tone(75,0,.8,'triangle',.3);tone(311,.03,.9,'sawtooth',.04);tone(330,.03,.9,'sawtooth',.035);   // ドーンという ひくい音と、きしむような音
   chuiPlay();
   chui.hide=setTimeout(chuiHide,CHUI_MS);
 }
@@ -1492,7 +1501,7 @@ try{
 
 <!-- GitHub Pages など、Claudeの外で開いたとき：新しい版へ自動で切りかえる -->
 <script>
-const APP_VER = '20270102-6c024e';
+const APP_VER = '20270102-e7766f';
 const STANDALONE = !window.claude && window.top === window;
 (function(){
   'use strict';
